@@ -46,3 +46,6 @@ graphify-out/
 brag-output/
 # Walkthrough reel (local marketing tool, never committed)
 solace-reel/
+
+# Team division charts (local only, never commit)
+docs/team-division/

@@ -17,7 +17,7 @@ and surfaces honest, non-clinical patterns in your own data, without ever diagno
 
 | Service | URL |
 |---|---|
-| App (frontend) | [solace-frontend-yk6x.vercel.app](https://solace-frontend-yk6x.vercel.app) |
+| App (frontend) | [at-solace.vercel.app](https://at-solace.vercel.app) |
 | API (backend) | [solace-backend-tfpm.onrender.com](https://solace-backend-tfpm.onrender.com) |
 | ML service | [solace-ml-api.onrender.com](https://solace-ml-api.onrender.com) (called only by the backend) |
 
