@@ -1,12 +1,17 @@
 # SOLACE
 
-**You're not imagining it.**
-There's more to how you feel — and maybe a pattern in it.
+**A personal health detective: log how you feel in two minutes a day, and SOLACE surfaces the patterns behind it.**
+It's not a medical app and not a therapy chatbot, and it never diagnoses or prescribes.
 
-SOLACE is an emotionally intelligent AI wellness companion. It's not a medical app and it's not
-a chatbot — it's built to feel like a personal health detective with a warm, human soul: something
-that helps you notice the quiet, hard-to-name things (low energy, brain fog, mood swings, "just off")
-and surfaces honest, non-clinical patterns in your own data, without ever diagnosing or prescribing.
+> **You're not imagining it.**
+> There's more to how you feel — and maybe a pattern in it.
+
+SOLACE helps you notice the quiet, hard-to-name things: low energy, brain fog, mood swings, feeling "just off".
+Under the hood it's a rule engine plus a small per-user pattern model, not a conversational AI. It turns
+your own check-ins into honest, hedged, non-clinical patterns.
+
+**Why the name:** *solace* is the comfort of being taken seriously. It's the relief of learning that what you
+feel is real and has a pattern, not a companion that talks you through it.
 
 > 🚧 **Status: in active development.** This is a solo portfolio project, built in public phases.
 > Phases 0–6 are complete; Phase 7 (polish and hardening) is next — see [Progress](#progress) below.
