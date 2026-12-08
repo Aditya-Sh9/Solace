@@ -4,6 +4,7 @@ import { usePathname, useRouter } from 'next/navigation'
 import { ViewTransition, type ReactNode } from 'react'
 import TopNav from '@/src/components/ui/TopNav'
 import BottomNav from '@/src/components/ui/BottomNav'
+import FloatingBackground from '@/src/components/ui/FloatingBackground'
 import ThemePicker from '@/src/components/ui/ThemePicker'
 import { useAuth } from '@/src/hooks/use-auth'
 import { useTheme } from '@/src/hooks/use-theme'
@@ -33,6 +34,8 @@ export default function AppShell({ children }: { children: ReactNode }) {
     <ProfileNameContext.Provider value={name}>
     <CycleAccessContext.Provider value={cycleAccess}>
       <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', background: 'var(--bg)' }}>
+        {/* Doodles in the empty side bands of wide screens only; pinned so tab crossfades don't flicker them. */}
+        <div className="app-gutters"><FloatingBackground variant="sides" /></div>
         <div className="desktop-nav">
           <TopNav
             screen={screen}

@@ -8,7 +8,7 @@ import { getDashboard } from '@/src/lib/api/checkin'
 import type { DashboardData } from '@/src/types/checkin'
 
 import Greeting                from './Greeting'
-import MoodHistoryGraph        from './MoodHistoryGraph'
+import HistorySection          from './HistorySection'
 import QuickStatsRow           from './QuickStatsRow'
 import StreakCounter            from './StreakCounter'
 import DashboardInsights       from './DashboardInsights'
@@ -62,8 +62,8 @@ export default function DashboardPage() {
       {/* Greeting — embeds today's check-in + journal CTA buttons */}
       <div data-enter><Greeting name={name} /></div>
 
-      {/* Mood + energy history graph */}
-      <div data-enter><MoodHistoryGraph history={history} /></div>
+      {/* Mood + energy graph (tap a day) and the Look back calendar — they share one open day */}
+      <HistorySection history={history} />
 
       {/* Quick stats */}
       <div data-enter><QuickStatsRow stats={stats} /></div>

@@ -152,17 +152,35 @@ function FloatingThing({
 
 // ─── Container ────────────────────────────────────────────────────────────────
 
+// App shell (2026-12-09): both gutters, full height, nothing along the bottom edge (the content column
+// owns it). Everything stays within ~13% of either side so it never touches a 900px column at >=1240px.
+const SIDE_ITEMS: FloatingItem[] = [
+  { kind: 'leaf',    top: '8%',  left: '4%',  size: 70, dur: 24, delay: 0,   rot: -14, dx:  6, dy: -12 },
+  { kind: 'cloud',   top: '20%', left: '2%',  size: 80, dur: 34, delay: 1.5, rot:   0, dx: 10, dy:  -6 },
+  { kind: 'star',    top: '36%', left: '8%',  size: 32, dur: 19, delay: 2.5, rot:   0, dx:  4, dy:  -8 },
+  { kind: 'plant',   top: '52%', left: '3%',  size: 78, dur: 26, delay: 0.5, rot:  -6, dx:  6, dy: -10 },
+  { kind: 'sparkle', top: '68%', left: '10%', size: 22, dur: 13, delay: 1,   rot:   0, dx: -3, dy:   6 },
+  { kind: 'leaf',    top: '80%', left: '4%',  size: 60, dur: 28, delay: 3.5, rot:  20, dx:  5, dy: -9 },
+  { kind: 'circle',  top: '93%', left: '9%',  size: 16, dur: 15, delay: 2,   rot:   0, dx:  4, dy: -8 },
+  { kind: 'plant',   top: '9%',  left: '90%', size: 80, dur: 26, delay: 1,   rot:   8, dx: -6, dy:  12 },
+  { kind: 'leaf',    top: '28%', left: '94%', size: 64, dur: 28, delay: 3,   rot:  18, dx: -7, dy: -10 },
+  { kind: 'sparkle', top: '44%', left: '90%', size: 24, dur: 12, delay: 0.5, rot:   0, dx:  3, dy:  -6 },
+  { kind: 'plant',   top: '62%', left: '92%', size: 74, dur: 24, delay: 2,   rot:  -6, dx:  8, dy:  -8 },
+  { kind: 'star',    top: '82%', left: '89%', size: 30, dur: 18, delay: 4,   rot:   0, dx: -4, dy:   6 },
+  { kind: 'cloud',   top: '90%', left: '94%', size: 70, dur: 32, delay: 5,   rot:   0, dx: -8, dy:  -5 },
+];
+
 export interface FloatingBackgroundProps {
   density?: FloatingDensity;
   /** 'gutters' fills the bands beside a centred column (onboarding); density is ignored. */
-  variant?: 'scatter' | 'gutters';
+  variant?: 'scatter' | 'gutters' | 'sides';
 }
 
 export default function FloatingBackground({ density = 'medium', variant = 'scatter' }: FloatingBackgroundProps) {
   const reduce = useReducedMotion() ?? false;
-  const isGutters = variant === 'gutters';
-  const items = isGutters ? GUTTER_ITEMS : ALL_ITEMS.slice(0, COUNTS[density]);
-  const strength = isGutters ? 0.32 : 0.2;
+  const isGutters = variant !== 'scatter';
+  const items = variant === 'sides' ? SIDE_ITEMS : isGutters ? GUTTER_ITEMS : ALL_ITEMS.slice(0, COUNTS[density]);
+  const strength = variant === 'sides' ? 0.28 : isGutters ? 0.32 : 0.2;
 
   return (
     <div

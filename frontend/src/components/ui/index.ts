@@ -26,6 +26,11 @@ export { default as InkCircleSelection } from './InkCircleSelection';
 export { default as PageCrumple } from './PageCrumple';
 export { default as ScribbleOut } from './ScribbleOut';
 
+export { default as InkCalendar } from './InkCalendar';
+export type { InkCalendarProps } from './InkCalendar';
+export { default as InkDateField } from './InkDateField';
+export type { InkDateFieldProps } from './InkDateField';
+
 export { default as InkInput } from './InkInput';
 export type { InkInputProps } from './InkInput';
 

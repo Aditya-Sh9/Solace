@@ -1,9 +1,10 @@
 // Disclaimer: one-time header on /insights page only (per plan decision)
 // Built from inferred design language — no screens-insights.jsx reference exists.
 // See frontend/design-reference/MISSING_REFERENCES.md
-export default function InsightsHeader() {
+// `bottom` is 0 when the header shares a row with the refresh button (that row owns the spacing).
+export default function InsightsHeader({ bottom = 32 }: { bottom?: number }) {
   return (
-    <div style={{ marginBottom: 32 }}>
+    <div style={{ marginBottom: bottom, flex: '1 1 340px', minWidth: 0 }}>
       <h1 className="serif" style={{
         fontSize: 36,
         fontWeight: 400,
@@ -20,6 +21,7 @@ export default function InsightsHeader() {
         fontStyle: 'italic',
         margin: 0,
         lineHeight: 1.5,
+        maxWidth: 520,
       }}>
         These are gentle observations, not medical advice.{' '}
         Always trust your own body first.

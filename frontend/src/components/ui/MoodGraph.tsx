@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { gsap, useGSAP, MOTION_OK, DRAW, hidePath, drawPath } from '@/src/lib/motion';
 
 // Bitwise PRNG — identical output on every JS engine.
@@ -57,9 +57,15 @@ interface MoodGraphProps {
   bleed?: boolean;
   // Optional cycle phase per point (dashboard, 6.25): soft background bands behind the lines.
   bands?: (string | null)[];
+  // Selectable days (dashboard): each point opens that day. Pass `onSelect` only for graphs where one
+  // point is one day — averaged weekly/monthly points are not a day. `pointLabels` names each point for
+  // screen readers; `selectedIndex` rings the open one.
+  onSelect?: (index: number) => void;
+  selectedIndex?: number | null;
+  pointLabels?: string[];
 }
 
-export default function MoodGraph({ data, energy, width: initialWidth = 600, height = 240, wobble = 0.2, drawOnMount = false, bleed = false, bands }: MoodGraphProps) {
+export default function MoodGraph({ data, energy, width: initialWidth = 600, height = 240, wobble = 0.2, drawOnMount = false, bleed = false, bands, onSelect, selectedIndex = null, pointLabels }: MoodGraphProps) {
   const svgRef = useRef<SVGSVGElement>(null);
 
   // Lay out in real pixels so dots stay round. With a fixed viewBox and
@@ -141,6 +147,17 @@ export default function MoodGraph({ data, energy, width: initialWidth = 600, hei
   );
 
   const refs = [1, 2.5, 4];
+
+  // Arrow keys walk between dots; Enter/Space opens one. Only one dot is a tab stop (roving tabindex).
+  const tabStop = selectedIndex ?? Math.max(0, N - 1);
+  const onDotKey = (e: KeyboardEvent<SVGGElement>, i: number) => {
+    if (!onSelect) return;
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onSelect(i); return; }
+    const to = e.key === 'ArrowLeft' ? i - 1 : e.key === 'ArrowRight' ? i + 1 : e.key === 'Home' ? 0 : e.key === 'End' ? N - 1 : null;
+    if (to === null || to < 0 || to >= N) return;
+    e.preventDefault();
+    svgRef.current?.querySelectorAll<SVGGElement>('[data-dot]')[to]?.focus();
+  };
 
   // Consecutive points in the same phase share one band, half a step either side of them.
   const bandRuns = useMemo(() => {
@@ -224,13 +241,23 @@ export default function MoodGraph({ data, energy, width: initialWidth = 600, hei
             stroke="var(--ink-faint)" strokeWidth="0.7" strokeDasharray="3 5" opacity="0.55" />
         );
       })}
+      {/* Pointer targets: one full-height strip per day (a whole column, so touch needn't hit a 9px dot).
+          Behind the lines and dots; the lines ignore the pointer so a click on a line still reaches its strip. */}
+      {onSelect && pts.map((p, i) => {
+        const w = isSingle ? width : step;
+        return (
+          <rect key={i} className="mood-hit" data-selected={i === selectedIndex || undefined}
+            x={(isSingle ? 0 : p.x - step / 2).toFixed(3)} y={0} width={w.toFixed(3)} height={height}
+            onClick={() => onSelect(i)} aria-hidden="true" />
+        );
+      })}
       {energyPath && (
         <path data-line="energy" d={energyPath} fill="none" stroke="var(--accent-soft)" strokeWidth="1.8"
           strokeLinecap="round" strokeLinejoin="round" strokeDasharray="6 3"
-          filter="url(#ink-soften)" opacity="0.75" />
+          filter="url(#ink-soften)" opacity="0.75" style={{ pointerEvents: 'none' }} />
       )}
       <path data-line="mood" d={path} fill="none" stroke="var(--accent)" strokeWidth="2.6"
-        strokeLinecap="round" strokeLinejoin="round" filter="url(#ink-soften)" />
+        strokeLinecap="round" strokeLinejoin="round" filter="url(#ink-soften)" style={{ pointerEvents: 'none' }} />
       {isSingle ? (() => {
         const p = pts[0];
         const e = energyPts[0];
@@ -243,9 +270,14 @@ export default function MoodGraph({ data, energy, width: initialWidth = 600, hei
               <circle data-lead cx={e.x + 30} cy={e.y} r={4.5} fill="var(--paper)"
                 stroke="var(--accent-soft)" strokeWidth="1.6" />
             )}
-            <g data-blot>
+            <g data-blot
+              {...(onSelect ? {
+                role: 'button', tabIndex: 0, 'aria-label': pointLabels?.[0] ?? 'Open this day',
+                onKeyDown: (e: KeyboardEvent<SVGGElement>) => onDotKey(e, 0),
+              } : {})}>
               <circle cx={p.x} cy={p.y} r={18} fill="var(--accent-wash)" />
               <path d={inkBlotPath(p.x, p.y, 7.5, 211)} fill="var(--accent)" />
+              {selectedIndex === 0 && <circle className="mood-selected-ring" cx={p.x} cy={p.y} r={24} />}
             </g>
             {/* Centred so it fits narrow (mobile) cards; sits on whichever side of
                 the blot has room, so it never collides with the date labels below */}
@@ -260,11 +292,19 @@ export default function MoodGraph({ data, energy, width: initialWidth = 600, hei
         // Last point is a little ink blot with a wash ring; no blur filter —
         // blurred halos read as smudges rather than ink.
         return (
-          <g key={i} data-dot>
+          <g key={i} data-dot
+            {...(onSelect ? {
+              role: 'button', tabIndex: i === tabStop ? 0 : -1, 'aria-label': pointLabels?.[i] ?? 'Open this day',
+              'aria-pressed': i === selectedIndex,
+              onKeyDown: (e: KeyboardEvent<SVGGElement>) => onDotKey(e, i),
+              onClick: () => onSelect(i),
+              style: { cursor: 'pointer' },
+            } : {})}>
             <circle cx={p.x} cy={p.y} r={isLast ? 15 : 7} fill="var(--accent-wash)" />
             {isLast
               ? <path d={inkBlotPath(p.x, p.y, 7, 173 + i)} fill="var(--accent)" />
               : <circle cx={p.x} cy={p.y} r={4.4} fill="var(--accent)" />}
+            {i === selectedIndex && <circle className="mood-selected-ring" cx={p.x} cy={p.y} r={isLast ? 21 : 12} />}
           </g>
         );
       })}

@@ -4,8 +4,8 @@
 // slider rows and the onboarding paper-page language (MISSING_REFERENCES.md). A rough guess is
 // welcome; the wheel says it's an estimate wherever it shows one.
 
-import { useState } from 'react'
-import { InkButton, IllustratedSlider, Icon } from '@/src/components/ui'
+import { useId, useState } from 'react'
+import { InkButton, IllustratedSlider, InkDateField, Icon } from '@/src/components/ui'
 import type { CycleSettings } from '@/src/types/wellness'
 
 const MAX_AGE_DAYS = 120
@@ -25,7 +25,8 @@ interface CycleSetupProps {
 }
 
 export default function CycleSetup({ today, initial, onSave, onCancel, onStop }: CycleSetupProps) {
-  const [start,        setStart]        = useState(initial?.lastPeriodStart ?? '')
+  const dateLabelId = useId()
+  const [start,        setStart]        = useState(initial?.lastPeriodStart?.slice(0, 10) ?? '')
   const [cycleLength,  setCycleLength]  = useState(initial?.cycleLength ?? 28)
   const [periodLength, setPeriodLength] = useState(initial?.periodLength ?? 5)
   const [isBusy,       setIsBusy]       = useState(false)
@@ -53,18 +54,18 @@ export default function CycleSetup({ today, initial, onSave, onCancel, onStop }:
         your patterns — you can change it any time.
       </p>
 
-      <label className="cycle-setup-field">
-        <span className="eyebrow">Last period started</span>
-        <input
-          type="date"
-          className="ink-input"
+      {/* A div, not a <label>: a label would re-click the field every time a day inside the popover is tapped. */}
+      <div className="cycle-setup-field">
+        <span className="eyebrow" id={dateLabelId}>Last period started</span>
+        <InkDateField
           value={start}
           min={isoDaysAgo(today, MAX_AGE_DAYS)}
           max={today}
-          onChange={e => setStart(e.target.value)}
-          required
+          today={today}
+          labelledBy={dateLabelId}
+          onChange={setStart}
         />
-      </label>
+      </div>
 
       <IllustratedSlider
         label="Days from one start to the next"

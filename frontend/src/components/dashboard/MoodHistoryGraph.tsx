@@ -8,20 +8,25 @@
 // project's general design tokens instead. Logged in
 // `design-reference/MISSING_REFERENCES.md`.
 
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion'
 import InkCard from '@/src/components/ui/InkCard'
 import Chip from '@/src/components/ui/Chip'
 import MoodGraph from '@/src/components/ui/MoodGraph'
 import { HandDrawnUnderline } from '@/src/components/ui/Illustrations'
-import { getCheckinHistory } from '@/src/lib/api/checkin'
 import { useCycleAccess } from '@/src/hooks/use-cycle-access'
 import CyclePatternNote from '@/src/components/wellness/CyclePatternNote'
 import { PHASES } from '@/src/lib/wellness/phases'
+import { dayKey, formatSpoken } from '@/src/lib/format/calendar-dates'
 import type { CheckInRecord } from '@/src/types/checkin'
 
 interface MoodHistoryGraphProps {
-  history: CheckInRecord[] // last 30 days, from the dashboard composite fetch
+  history: CheckInRecord[]            // last 30 days, from the dashboard composite fetch
+  full?: CheckInRecord[] | null       // the whole year once it has loaded (shared cache, see use-checkin-history)
+  requestFull?: () => void            // asks the cache to load it
+  selectedDay?: string | null         // YYYY-MM-DD of the open day, if any
+  onSelectDay?: (day: string | null) => void
+  detail?: ReactNode                  // the open day's card, drawn right under the graph
 }
 
 interface GraphPoint {
@@ -82,33 +87,24 @@ function toGraphPoints(ascending: CheckInRecord[], rangeId: RangeId): GraphPoint
   return aggregate(ascending, d => `${d.getUTCFullYear()}-${d.getUTCMonth()}`)
 }
 
-export default function MoodHistoryGraph({ history }: MoodHistoryGraphProps) {
+export default function MoodHistoryGraph({ history, full = null, requestFull, selectedDay = null, onSelectDay, detail }: MoodHistoryGraphProps) {
   const [range, setRange]       = useState<RangeId>('month')
-  const [extended, setExtended] = useState<Partial<Record<RangeId, CheckInRecord[]>>>({})
   const [explainerOpen, setExplainerOpen] = useState(false)
   const shouldReduceMotion = useReducedMotion()
 
-  // Derived, not stored: loading is simply "wider range selected, not yet cached" —
-  // avoids a redundant state variable and a setState-in-effect race.
-  const loadingRange = (range === '3months' || range === 'all') && !extended[range]
+  // Derived, not stored: loading is simply "wider range selected, full year not in yet".
+  const loadingRange = (range === '3months' || range === 'all') && !full
 
   useEffect(() => {
-    if (range === 'week' || range === 'month') return
-    if (extended[range]) return
-    let cancelled = false
-    const rangeDef = RANGES.find(r => r.id === range)!
-    getCheckinHistory(rangeDef.days).then(({ data }) => {
-      if (cancelled) return
-      if (data) setExtended(prev => ({ ...prev, [range]: data }))
-    })
-    return () => { cancelled = true }
-  }, [range, extended])
+    if (range === '3months' || range === 'all') requestFull?.()
+  }, [range, requestFull])
 
   const activeHistory = useMemo((): CheckInRecord[] => {
     if (range === 'week')  return history.slice(0, 7)
     if (range === 'month') return history
-    return extended[range] ?? history // show the 30-day view while the wider range loads
-  }, [range, history, extended])
+    if (!full) return history // show the 30-day view while the wider range loads
+    return range === '3months' ? full.slice(0, RANGES.find(r => r.id === range)!.days) : full
+  }, [range, history, full])
 
   const ascending  = useMemo(() => [...activeHistory].reverse(), [activeHistory])
   const points     = useMemo(() => toGraphPoints(ascending, range), [ascending, range])
@@ -121,18 +117,22 @@ export default function MoodHistoryGraph({ history }: MoodHistoryGraphProps) {
     ? points.map(p => p.cyclePhase ?? null)
     : undefined
 
-  // At most ~8 labels, each placed under its own point. The last day is always
-  // labelled, so a regular label that would crowd it is dropped (they used to
-  // collide as "Oct 20 Oct 21"). Every other label is "minor" and hides on phones.
+  // At most ~8 labels, each under its own point. They are counted back from the last day (which is always
+  // labelled), so spacing is even and nothing crowds the end — counting from the left left a wide hole
+  // before the last label. Every other label is "minor" and hides on phones.
   const labelEvery = Math.max(1, Math.ceil(points.length / 8))
   const lastIdx    = points.length - 1
-  const dateLabels = points.flatMap((p, i) => {
-    const isRegular = i % labelEvery === 0 && lastIdx - i >= Math.max(1, labelEvery * 1.5)
-    if (i !== lastIdx && !isRegular) return []
-    const d = new Date(p.date)
-    return [{ i, text: `${MONTHS[d.getMonth()]} ${d.getDate()}`, isMinor: i !== lastIdx && (i / labelEvery) % 2 === 1 }]
-  })
+  const dateLabels: { i: number; text: string; isMinor: boolean }[] = []
+  for (let i = lastIdx, k = 0; i >= 0; i -= labelEvery, k++) {
+    const d = new Date(points[i].date)
+    dateLabels.unshift({ i, text: `${MONTHS[d.getUTCMonth()]} ${d.getUTCDate()}`, isMinor: k % 2 === 1 })
+  }
   const labelLeft = (i: number) => (points.length === 1 ? 50 : (i / lastIdx) * 100)
+
+  // A dot is one day only on daily ranges; a weekly/monthly point is an average and opens nothing.
+  const canSelect = !isAggregated && !!onSelectDay
+  const selectedIndex = canSelect && selectedDay ? points.findIndex(p => dayKey(p.date) === selectedDay) : -1
+  const pointLabels = points.map(p => `${formatSpoken(dayKey(p.date))}, open that day`)
 
   if (history.length === 0) {
     return (
@@ -191,7 +191,12 @@ export default function MoodHistoryGraph({ history }: MoodHistoryGraphProps) {
       {/* Graph in hand-drawn card */}
       <InkCard hand handIntensity={1.8} style={{ padding: '28px 24px 18px', overflow: 'visible', opacity: loadingRange ? 0.6 : 1, transition: 'opacity 320ms ease' }}>
         <div style={{ overflow: 'visible' }}>
-          <MoodGraph data={moodData} energy={energyData} height={260} wobble={0.18} drawOnMount bands={bands} />
+          <MoodGraph
+            data={moodData} energy={energyData} height={260} wobble={0.18} drawOnMount bands={bands}
+            onSelect={canSelect ? i => onSelectDay?.(dayKey(points[i].date)) : undefined}
+            selectedIndex={selectedIndex >= 0 ? selectedIndex : null}
+            pointLabels={pointLabels}
+          />
         </div>
         {/* X-axis date labels, each centred under its point (the svg's padX is 28) */}
         <div className="mood-axis" style={{ position: 'relative', height: 16, margin: '22px 28px 0' }}>
@@ -210,6 +215,10 @@ export default function MoodHistoryGraph({ history }: MoodHistoryGraphProps) {
           ))}
         </div>
       </InkCard>
+      {canSelect && !detail && (
+        <p className="hand graph-hint">tap a day on the line to see what it held</p>
+      )}
+      {detail && <div className="graph-detail">{detail}</div>}
 
       {bands && (
         <div className="phase-legend mood-phase-legend" aria-label="Background shading shows your cycle phase">
@@ -247,7 +256,7 @@ export default function MoodHistoryGraph({ history }: MoodHistoryGraphProps) {
               transition={{ duration: shouldReduceMotion ? 0 : 0.28, ease: 'easeOut' }}
               style={{ overflow: 'hidden' }}
             >
-              <p style={{ margin: '8px 0 0', color: 'var(--ink-soft)', fontSize: 13.5, lineHeight: 1.6, maxWidth: 480 }}>
+              <p style={{ margin: '8px 0 0', color: 'var(--ink-soft)', fontSize: 13.5, lineHeight: 1.6, maxWidth: 640 }}>
                 Each check-in asks how your mood and energy felt that day — anywhere from a
                 quiet low to something brighter. This line is just those answers, connected,
                 so shifts are easier to notice than numbers alone would show. Solid is mood.

@@ -76,6 +76,12 @@ export const Icon = {
       <path d="M14.4 6 8 12l6.4 6" />
     </svg>
   ),
+  Calendar: ({ size = 18, color = 'currentColor' }: IconProps) => (
+    <svg width={size} height={size} viewBox="0 0 24 24" {...b(color)}>
+      <path d="M5.4 6.6c4.4-.5 8.9-.4 13.2 0 .6 4.3.5 8.9 0 13.2-4.3.5-8.8.4-13.2 0-.5-4.3-.5-8.9 0-13.2Z" />
+      <path d="M5.2 10.4c4.6.3 9 .3 13.6 0M8.6 4.6v3.4M15.4 4.6v3.4" />
+    </svg>
+  ),
   ChevronDown: ({ size = 18, color = 'currentColor' }: IconProps) => (
     <svg width={size} height={size} viewBox="0 0 24 24" {...b(color)}>
       <path d="M6 9.6 12 16l6-6.4" />
