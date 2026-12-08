@@ -11,6 +11,7 @@ import {
   Icon,
 } from '@/src/components/ui'
 import InkInput from '@/src/components/ui/InkInput'
+import FormError from '@/src/components/ui/FormError'
 import { useAuth } from '@/src/hooks/use-auth'
 import type { OAuthIntent } from '@/src/lib/auth/oauth-intent'
 
@@ -96,8 +97,8 @@ function SlideAuthCard({
                         borderRadius: '20px 22px 4px 4px' }}>
             <BrandPanel compact mode={mode} onSwitch={setMode} />
           </div>
-          <div style={{ position: 'relative', padding: '24px 22px 28px', minHeight: 420 }}>
-            <FormSwap mode={mode} setMode={setMode} />
+          <div style={{ position: 'relative', padding: '24px 22px 28px' }}>
+            <FormSwap mode={mode} setMode={setMode} minHeight={mode === 'signup' ? 640 : 440} />
           </div>
         </div>
       ) : (
@@ -268,7 +269,7 @@ function SwitchButton({ label, onClick }: { label: string; onClick: () => void }
         letterSpacing: '0.02em',
         display: 'inline-flex', alignItems: 'center', gap: 8,
         transform: hover ? 'rotate(-0.6deg) translateY(-2px)' : 'rotate(-0.6deg)',
-        transition: 'transform 280ms cubic-bezier(.34,1.3,.64,1)',
+        transition: 'transform 280ms cubic-bezier(.34,1.4,.64,1)',
       }}
     >
       <span aria-hidden style={{ position: 'absolute', inset: 0, zIndex: 1 }}>
@@ -354,16 +355,18 @@ function BrandArtworkCompact() {
 
 // ── Form swap — crossfades login/signup ──────────────────────────────────────
 
-function FormSwap({ mode, setMode }: { mode: AuthMode; setMode: (m: AuthMode) => void }) {
+// The forms are absolutely positioned (so they can crossfade), which means the wrapper's
+// minHeight is what sizes the card on a phone. Signup is taller than login (2026-12-09).
+function FormSwap({ mode, setMode, minHeight = 380 }: { mode: AuthMode; setMode: (m: AuthMode) => void; minHeight?: number }) {
   return (
-    <div style={{ position: 'relative', width: '100%', height: '100%', minHeight: 380 }}>
+    <div style={{ position: 'relative', width: '100%', height: '100%', minHeight }}>
       <div style={{
         position: 'absolute', inset: 0,
         opacity: mode === 'login' ? 1 : 0,
         transition: 'opacity 0.2s ease-in-out',
         transitionDelay: mode === 'login' ? '0.25s' : '0s',
         pointerEvents: mode === 'login' ? 'auto' : 'none',
-      }}>
+      }} inert={mode !== 'login'}>
         <LoginForm setMode={setMode} />
       </div>
       <div style={{
@@ -372,7 +375,7 @@ function FormSwap({ mode, setMode }: { mode: AuthMode; setMode: (m: AuthMode) =>
         transition: 'opacity 0.2s ease-in-out',
         transitionDelay: mode === 'signup' ? '0.25s' : '0s',
         pointerEvents: mode === 'signup' ? 'auto' : 'none',
-      }}>
+      }} inert={mode !== 'signup'}>
         <SignupForm setMode={setMode} />
       </div>
     </div>
@@ -395,12 +398,12 @@ function FormShell({
   return (
     <div style={{ width: '100%' }}>
       <div className="eyebrow" style={{ marginBottom: 8 }}>{eyebrow}</div>
-      <h2 className="serif" style={{
+      <h1 className="serif" style={{
         fontSize: 26, fontWeight: 400, lineHeight: 1.1,
         color: 'var(--ink)', letterSpacing: '-0.01em', margin: 0,
       }}>
         {title}
-      </h2>
+      </h1>
       <div style={{ marginTop: 6, marginBottom: 14 }}>
         <HandDrawnUnderline width={76} />
       </div>
@@ -485,7 +488,7 @@ function LoginForm({ setMode }: { setMode: (m: AuthMode) => void }) {
         </label>
 
         {shownError && (
-          <p style={{ margin: '0 0 10px', fontSize: 13, color: 'var(--ink-soft)' }}>{shownError}</p>
+          <FormError>{shownError}</FormError>
         )}
 
         <InkButton
@@ -599,7 +602,7 @@ function SignupForm({ setMode }: { setMode: (m: AuthMode) => void }) {
         </label>
 
         {error && (
-          <p style={{ margin: '0 0 10px', fontSize: 13, color: 'var(--ink-soft)' }}>{error}</p>
+          <FormError>{error}</FormError>
         )}
 
         <InkButton
@@ -771,7 +774,7 @@ function OAuthButton({ label, glyph, busy, onClick }: {
         display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 8,
         color: 'var(--ink)', font: '500 13px/1 var(--font-sans, DM Sans, sans-serif)',
         transform: hover && !busy ? 'translateY(-1px)' : 'none',
-        transition: 'transform 240ms cubic-bezier(.34,1.3,.64,1)',
+        transition: 'transform 240ms cubic-bezier(.34,1.4,.64,1)',
         width: '100%',
       }}
     >

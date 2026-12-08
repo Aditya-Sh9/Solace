@@ -127,7 +127,7 @@ export default function MoodHistoryGraph({ history }: MoodHistoryGraphProps) {
   const labelEvery = Math.max(1, Math.ceil(points.length / 8))
   const lastIdx    = points.length - 1
   const dateLabels = points.flatMap((p, i) => {
-    const isRegular = i % labelEvery === 0 && lastIdx - i >= Math.max(1, labelEvery * 0.6)
+    const isRegular = i % labelEvery === 0 && lastIdx - i >= Math.max(1, labelEvery * 1.5)
     if (i !== lastIdx && !isRegular) return []
     const d = new Date(p.date)
     return [{ i, text: `${MONTHS[d.getMonth()]} ${d.getDate()}`, isMinor: i !== lastIdx && (i / labelEvery) % 2 === 1 }]

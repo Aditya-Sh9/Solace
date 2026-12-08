@@ -65,8 +65,7 @@ interface FeatureRowProps {
 
 function FeatureRow({ eyebrow, title, body, visual, reverse = false, tilt = 0 }: FeatureRowProps) {
   return (
-    <div data-reveal style={{
-      display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 48, alignItems: 'center',
+    <div data-reveal className="feature-row" style={{
       padding: '40px 0',
       direction: reverse ? 'rtl' : 'ltr',
     }}>
@@ -78,7 +77,7 @@ function FeatureRow({ eyebrow, title, body, visual, reverse = false, tilt = 0 }:
         <p style={{ color: 'var(--ink-soft)', fontSize: 16, lineHeight: 1.6, maxWidth: 460 }}>{body}</p>
       </div>
       <div style={{ direction: 'ltr', position: 'relative' }}>
-        <div style={{ transform: `rotate(${tilt}deg)`, transition: 'transform 360ms cubic-bezier(.34,1.3,.64,1)' }}>
+        <div style={{ transform: `rotate(${tilt}deg)`, transition: 'transform 360ms cubic-bezier(.34,1.4,.64,1)' }}>
           {visual}
         </div>
       </div>
@@ -114,8 +113,8 @@ export default function Page() {
       <FloatingBackground density="minimal" />
 
       {/* ─── Hero ──────────────────────────────────────────── */}
-      <section style={{ padding: '40px 40px 80px', maxWidth: 1180, margin: '0 auto', position: 'relative' }}>
-        <div style={{ display: 'grid', gridTemplateColumns: '1.1fr 1fr', gap: 56, alignItems: 'center' }}>
+      <section className="landing-section" style={{ padding: '40px 40px 80px', maxWidth: 1180, margin: '0 auto', position: 'relative' }}>
+        <div className="hero-grid">
           <div>
             <HeroText />
 
@@ -149,14 +148,14 @@ export default function Page() {
       <HumanQuote />
 
       {/* ─── Belief strip ──────────────────────────────────── */}
-      <section style={{ padding: '0 40px 72px', maxWidth: 1080, margin: '0 auto' }}>
+      <section className="landing-section" style={{ padding: '0 40px 72px', maxWidth: 1080, margin: '0 auto' }}>
         <div data-reveal style={{ display: 'flex', alignItems: 'baseline', gap: 14, marginBottom: 22 }}>
           <h2 className="serif italic" style={{ fontSize: 30, fontWeight: 400 }}>
             What Solace believes
           </h2>
           <HandDrawnUnderline width={120} />
         </div>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 20 }}>
+        <div className="belief-grid">
           <BeliefCard
             tilt={-0.9}
             illo={<IllustrationCup size={56} />}
@@ -179,7 +178,7 @@ export default function Page() {
       </section>
 
       {/* ─── Feature walk-through ──────────────────────────── */}
-      <section style={{ padding: '0 40px 72px', maxWidth: 1180, margin: '0 auto' }}>
+      <section className="landing-section" style={{ padding: '0 40px 72px', maxWidth: 1180, margin: '0 auto' }}>
         <FeatureRow
           eyebrow="Daily check-in"
           title="A tiny moment, once a day, if you want to."
@@ -190,7 +189,7 @@ export default function Page() {
         <FeatureRow
           eyebrow="Your journal"
           title="A notebook that feels like one."
-          body="Cream paper, faint rules, margin doodles. Edits leave a soft ink scribble. Deletes tear like a page. Encrypted end-to-end."
+          body="Cream paper, faint rules, margin doodles. Edits leave a soft ink scribble. Deletes crumple like a page. Encrypted end-to-end."
           visual={<FeatureJournal />}
           reverse
           tilt={0.5}
@@ -205,8 +204,8 @@ export default function Page() {
       </section>
 
       {/* ─── Quote ─────────────────────────────────────────── */}
-      <section data-reveal style={{ padding: '0 40px 72px', maxWidth: 880, margin: '0 auto', textAlign: 'center' }}>
-        <InkCard hand handIntensity={2.4} style={{ padding: '48px 56px', background: 'color-mix(in oklab, var(--accent-wash) 60%, var(--surface))' }}>
+      <section data-reveal className="landing-section" style={{ padding: '0 40px 72px', maxWidth: 880, margin: '0 auto', textAlign: 'center' }}>
+        <InkCard hand handIntensity={2.4} className="landing-quote" style={{ padding: '48px 56px', background: 'color-mix(in oklab, var(--accent-wash) 60%, var(--surface))' }}>
           <div style={{ fontSize: 48, lineHeight: 0.6, color: 'var(--accent)', marginBottom: 8 }} className="serif italic">&quot;</div>
           <p className="serif italic" style={{ fontSize: 26, lineHeight: 1.35, fontWeight: 400, color: 'var(--ink)', marginBottom: 18 }}>
             For the first time, a wellness app that doesn&apos;t feel like a coach
@@ -219,8 +218,8 @@ export default function Page() {
       </section>
 
       {/* ─── Privacy ───────────────────────────────────────── */}
-      <section style={{ padding: '0 40px 72px', maxWidth: 1080, margin: '0 auto' }}>
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1.2fr', gap: 36, alignItems: 'center' }}>
+      <section className="landing-section" style={{ padding: '0 40px 72px', maxWidth: 1080, margin: '0 auto' }}>
+        <div className="privacy-grid">
           <div data-reveal>
           <InkCard hand handIntensity={2.2} variant="paper" style={{ padding: 36 }}>
             <Icon.Lock size={22} />

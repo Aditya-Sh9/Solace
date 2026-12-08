@@ -12,9 +12,9 @@ export default function WellnessIntro() {
       </div>
       <div style={{ flex: 1, minWidth: 0 }}>
         <div className="eyebrow" style={{ marginBottom: 6 }}>A friend who&apos;s done this before</div>
-        <h2 className="serif italic" style={{ fontSize: 26, fontWeight: 400, marginBottom: 6 }}>
+        <h1 className="serif italic" style={{ fontSize: 26, fontWeight: 400, marginBottom: 6 }}>
           Your body has rhythms. Here&apos;s a soft way to listen.
-        </h2>
+        </h1>
         <p style={{ color: 'var(--ink-soft)', fontSize: 14.5, maxWidth: 640, margin: 0 }}>
           This isn&apos;t a tracker. It&apos;s a gentle guide. Use as much or as little as is useful — the
           goal is to understand yourself, not to fix yourself.

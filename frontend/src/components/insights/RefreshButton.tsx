@@ -50,6 +50,12 @@ export default function RefreshButton({ onRefreshed, compact = false, onMessage 
         setNow(next.at)
       }
       onRefreshed(data.insights)
+      if (data.insights.length === 0) {
+        // Dedupe on the server: the same patterns were already noted this week.
+        const same = 'Nothing new since last time — the notes above still hold.'
+        if (onMessage) onMessage(same)
+        else setErrorMsg(same)
+      }
     }
   }
 

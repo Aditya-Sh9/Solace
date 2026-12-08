@@ -83,7 +83,9 @@ export default function InsightsListPage() {
     <div ref={pageRef} style={{ maxWidth: 720, margin: '0 auto', padding: '48px 24px' }}>
       <div data-enter style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 16, marginBottom: note ? 16 : 32, flexWrap: 'wrap' }}>
         <InsightsHeader />
-        <RefreshButton onRefreshed={handleRefreshed} onMessage={setNote} />
+        <div style={{ marginLeft: 'auto' }}>
+          <RefreshButton onRefreshed={handleRefreshed} onMessage={setNote} />
+        </div>
       </div>
       {note && <div style={{ marginBottom: 24 }}><RefreshNote message={note} /></div>}
 

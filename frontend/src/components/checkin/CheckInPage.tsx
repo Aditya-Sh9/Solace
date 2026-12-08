@@ -7,6 +7,7 @@ import { useInkEntrance } from '@/src/hooks/use-ink-entrance'
 import InkCard from '@/src/components/ui/InkCard'
 import InkButton from '@/src/components/ui/InkButton'
 import { Icon } from '@/src/components/ui/Icons'
+import FormError from '@/src/components/ui/FormError'
 import MoodPickerRow  from './MoodPickerRow'
 import EnergyRow      from './EnergyRow'
 import SleepRow       from './SleepRow'
@@ -104,12 +105,12 @@ export default function CheckInPage() {
       <div data-enter style={{ display: 'flex', alignItems: 'flex-end', gap: 20 }}>
         <div style={{ flex: 1 }}>
           <div className="eyebrow" style={{ marginBottom: 6 }}>Today, just for a second</div>
-          <h2 className="serif" style={{
+          <h1 className="serif" style={{
             fontSize: 32, fontWeight: 400, fontStyle: 'italic',
             margin: 0, color: 'var(--ink)',
           }}>
             {isEdit ? 'Still with you.' : 'How are you, really?'}
-          </h2>
+          </h1>
         </div>
         <div className="hand" style={{ fontSize: 20, color: 'var(--ink-muted)', transform: 'rotate(-3deg)' }}>
           {shortDate}
@@ -169,7 +170,7 @@ export default function CheckInPage() {
 
       {/* Error */}
       {error && (
-        <p style={{ color: 'var(--ink-soft)', fontSize: 15, margin: 0 }}>{error}</p>
+        <FormError>{error}</FormError>
       )}
 
       {/* Submit */}

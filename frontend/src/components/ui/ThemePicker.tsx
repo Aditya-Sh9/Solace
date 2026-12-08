@@ -22,7 +22,7 @@ export default function ThemePicker({ theme, setTheme, mode, setMode }: ThemePic
   return (
     <div style={{ position: 'relative', display: 'inline-flex', alignItems: 'center', gap: 8 }}>
       <button
-        className="ink-btn ink-btn--ghost ink-btn--sm"
+        className="ink-btn ink-btn--ghost ink-btn--sm tap-44"
         onClick={() => setMode(mode === 'light' ? 'dark' : 'light')}
         aria-label="Toggle light/dark"
         type="button"
@@ -32,7 +32,7 @@ export default function ThemePicker({ theme, setTheme, mode, setMode }: ThemePic
       </button>
 
       <button
-        className="ink-btn ink-btn--ghost ink-btn--sm"
+        className="ink-btn ink-btn--ghost ink-btn--sm tap-44"
         onClick={() => setOpen(!open)}
         aria-label="Choose theme"
         type="button"

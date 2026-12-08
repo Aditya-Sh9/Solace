@@ -32,6 +32,7 @@ export default function NavPill({ item, active, onClick, tilt = 0 }: NavPillProp
 
   return (
     <button
+      className="tap-44"
       onClick={onClick}
       onMouseEnter={() => setHover(true)}
       onMouseLeave={() => setHover(false)}
@@ -44,7 +45,7 @@ export default function NavPill({ item, active, onClick, tilt = 0 }: NavPillProp
         cursor: 'pointer', color: active ? 'var(--ink)' : 'var(--ink-soft)',
         fontFamily: 'DM Sans, sans-serif', fontSize: 13.5, fontWeight: 500,
         transform: `rotate(${tilt}deg)${hover && !active ? ' translateY(-2px)' : ''}`,
-        transition: 'transform 320ms cubic-bezier(.34,1.3,.64,1), color 240ms ease',
+        transition: 'transform 320ms cubic-bezier(.34,1.4,.64,1), color 240ms ease',
         zIndex: 1,
       }}
     >

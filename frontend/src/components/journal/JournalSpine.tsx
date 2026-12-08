@@ -41,7 +41,7 @@ export default function JournalSpine({ items, activeKey, hasMore, onOpen, onNew,
   return (
     <nav aria-label="Journal pages" className="journal-spine">
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 }}>
-        <h3 className="serif" style={{ fontSize: 22, fontWeight: 400, fontStyle: 'italic', margin: 0 }}>Pages</h3>
+        <h1 className="serif" style={{ fontSize: 22, fontWeight: 400, fontStyle: 'italic', margin: 0 }}>Pages</h1>
         <button type="button" onClick={onNew} className="ink-btn ink-btn--ghost ink-btn--sm" style={{ padding: '6px 10px' }}>
           <Icon.Plus size={14} /> new
         </button>

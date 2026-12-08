@@ -164,8 +164,17 @@ export async function runInsightPipeline(userId: string): Promise<PipelineResult
     return { status: 'cooldown', nextRefreshAt }
   }
 
+  // Dedupe (2026-12-09): the rules look at the last 7 check-ins, so a flag that already produced a
+  // card in the past 7 days would just be the same card again. Skip those; the cooldown is still spent.
+  const recent = await prisma.insight.findMany({
+    where: { userId, createdAt: { gte: new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000) } },
+    select: { flags: true },
+  })
+  const seen = new Set(recent.map(r => [...r.flags].sort().join('|')))
+  const fresh = insightDrafts.filter(d => !seen.has([...(d.flags ?? [])].sort().join('|')))
+
   const created = await prisma.insight.createManyAndReturn({
-    data: insightDrafts.map(d => ({
+    data: fresh.map(d => ({
       userId,
       type:  d.type as InsightType,
       title: d.title,

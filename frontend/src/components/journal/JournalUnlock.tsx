@@ -56,9 +56,9 @@ export default function JournalUnlock({ mode, usesPassphrase, onSubmit }: Journa
         <div style={{ color: 'var(--accent)', display: 'inline-flex', marginBottom: 12 }}>
           <Icon.Lock size={28} />
         </div>
-        <h3 className="serif" style={{ fontSize: 26, fontWeight: 400, fontStyle: 'italic', margin: '0 0 8px' }}>
+        <h1 className="serif" style={{ fontSize: 26, fontWeight: 400, fontStyle: 'italic', margin: '0 0 8px' }}>
           {isChoosing ? 'A key only you hold.' : 'Your journal is closed.'}
-        </h3>
+        </h1>
         <p style={{ color: 'var(--ink-soft)', margin: '0 0 22px', lineHeight: 1.55 }}>
           {isChoosing
             ? "Choose a passphrase to lock these pages. We never see it, so we can't reset it — if it's forgotten, the pages stay shut. Pick something you'll remember."

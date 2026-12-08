@@ -19,6 +19,8 @@ interface FloatingItem {
   rot:    number;
   dx:     number;  // horizontal drift in px
   dy:     number;  // vertical drift in px
+  /** Gutter variant only: hidden under 720px, where the card fills the screen. */
+  hideSm?: boolean;
 }
 
 const ALL_ITEMS: FloatingItem[] = [
@@ -43,6 +45,28 @@ const ALL_ITEMS: FloatingItem[] = [
   { kind: 'sparkle', top: '90%', left: '22%', size: 16,  dur: 16, delay: 2,   rot:   0, dx:  4,  dy:  -7 },
 ];
 
+// Side-band layout (2026-12-08, onboarding): the scatter list above keeps everything at the
+// screen's corners, which on a wide screen leaves the space beside a 640px card looking bare.
+// These sit in the gutters instead, larger and a little stronger. The bottom-left gutter is
+// left clear for OnboardingGarden at >=1100px. Positions are fixed numbers, so SSR-safe.
+const GUTTER_ITEMS: FloatingItem[] = [
+  // left gutter (top half only)
+  { kind: 'leaf',    top: '7%',  left: '5%',  size: 74, dur: 24, delay: 0,   rot: -14, dx:  6, dy: -12, hideSm: true },
+  { kind: 'sparkle', top: '24%', left: '13%', size: 22, dur: 13, delay: 1,   rot:   0, dx: -3, dy:   6, hideSm: true },
+  { kind: 'star',    top: '36%', left: '4%',  size: 34, dur: 19, delay: 2.5, rot:   0, dx:  4, dy:  -8, hideSm: true },
+  { kind: 'cloud',   top: '15%', left: '2%',  size: 84, dur: 34, delay: 1.5, rot:   0, dx: 10, dy:  -6, hideSm: true },
+  // right gutter
+  { kind: 'plant',   top: '9%',  left: '88%', size: 84, dur: 26, delay: 1,   rot:   8, dx: -6, dy:  12, hideSm: true },
+  { kind: 'leaf',    top: '30%', left: '93%', size: 66, dur: 28, delay: 3,   rot:  18, dx: -7, dy: -10, hideSm: true },
+  { kind: 'sparkle', top: '47%', left: '86%', size: 24, dur: 12, delay: 0.5, rot:   0, dx:  3, dy:  -6, hideSm: true },
+  { kind: 'plant',   top: '66%', left: '90%', size: 76, dur: 24, delay: 2,   rot:  -6, dx:  8, dy:  -8, hideSm: true },
+  { kind: 'star',    top: '84%', left: '84%', size: 30, dur: 18, delay: 4,   rot:   0, dx: -4, dy:   6, hideSm: true },
+  { kind: 'circle',  top: '92%', left: '94%', size: 18, dur: 15, delay: 2.5, rot:   0, dx:  5, dy:  -9, hideSm: true },
+  // bottom edge, clear of the garden
+  { kind: 'leaf',    top: '88%', left: '60%', size: 54, dur: 30, delay: 5,   rot:  12, dx: -5, dy: -10 },
+  { kind: 'sparkle', top: '93%', left: '20%', size: 20, dur: 14, delay: 1,   rot:   0, dx:  4, dy:  -6 },
+];
+
 // minimal: 6 items (was 4)
 // medium:  10 items (was 8)
 // lots:    all 14
@@ -50,14 +74,16 @@ const COUNTS: Record<FloatingDensity, number> = { minimal: 6, medium: 10, lots: 
 
 // ─── Individual element ───────────────────────────────────────────────────────
 
-function FloatingThing({ kind, top, left, size, dur, delay, rot, dx, dy, reduce }: FloatingItem & { reduce: boolean }) {
+function FloatingThing({
+  kind, top, left, size, dur, delay, rot, dx, dy, hideSm, reduce, strength,
+}: FloatingItem & { reduce: boolean; strength: number }) {
   const base: CSSProperties = {
     position: 'absolute',
     top, left,
     width: size,
     height: size,
     color: 'var(--accent)',
-    opacity: kind === 'dots' ? 0.07 : 0.2,
+    opacity: kind === 'dots' ? 0.07 : strength,
   };
 
   // dots spin continuously; everything else drifts back and forth
@@ -114,6 +140,7 @@ function FloatingThing({ kind, top, left, size, dur, delay, rot, dx, dy, reduce 
 
   return (
     <motion.div
+      className={hideSm ? 'fb-hide-sm' : undefined}
       style={base}
       animate={animateProps}
       transition={transitionProps}
@@ -127,11 +154,15 @@ function FloatingThing({ kind, top, left, size, dur, delay, rot, dx, dy, reduce 
 
 export interface FloatingBackgroundProps {
   density?: FloatingDensity;
+  /** 'gutters' fills the bands beside a centred column (onboarding); density is ignored. */
+  variant?: 'scatter' | 'gutters';
 }
 
-export default function FloatingBackground({ density = 'medium' }: FloatingBackgroundProps) {
+export default function FloatingBackground({ density = 'medium', variant = 'scatter' }: FloatingBackgroundProps) {
   const reduce = useReducedMotion() ?? false;
-  const items = ALL_ITEMS.slice(0, COUNTS[density]);
+  const isGutters = variant === 'gutters';
+  const items = isGutters ? GUTTER_ITEMS : ALL_ITEMS.slice(0, COUNTS[density]);
+  const strength = isGutters ? 0.32 : 0.2;
 
   return (
     <div
@@ -139,7 +170,7 @@ export default function FloatingBackground({ density = 'medium' }: FloatingBackg
       style={{ position: 'fixed', inset: 0, pointerEvents: 'none', zIndex: 0, overflow: 'hidden' }}
     >
       {items.map((it, i) => (
-        <FloatingThing key={i} {...it} reduce={reduce} />
+        <FloatingThing key={i} {...it} reduce={reduce} strength={strength} />
       ))}
     </div>
   );

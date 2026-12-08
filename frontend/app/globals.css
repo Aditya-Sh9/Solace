@@ -306,6 +306,22 @@ p { margin: 0; }
   transform: rotate(0.6deg);
 }
 
+/* Tap targets: a 44px floor on touch and narrow screens. Desktop sizing is unchanged. `.tap-44`
+   is for controls styled inline (NavPill, the theme buttons); icon-only ones also get a min width. */
+@media (pointer: coarse), (max-width: 720px) {
+  .chip, .ink-btn--sm, .tap-44 { min-height: 44px; }
+  .tap-44 { min-width: 44px; justify-content: center; }
+}
+/* Gutter doodles that would sit behind a phone-width card (FloatingBackground variant="gutters"). */
+@media (max-width: 720px) { .fb-hide-sm { display: none; } }
+
+/* Error line (FormError): ink at weight 500 + a hand-drawn mark. No red in this palette on purpose. */
+.form-error {
+  display: flex; align-items: flex-start; gap: 8px; margin: 0 0 12px;
+  font-size: 14px; font-weight: 500; line-height: 1.45; color: var(--ink);
+}
+.form-error-mark { flex: 0 0 auto; margin-top: 2px; }
+
 /* Labels */
 .eyebrow {
   font-family: var(--font-sans), sans-serif;
@@ -464,6 +480,21 @@ html.lenis body { height: auto; }
   }
 }
 
+/* ── Landing layout grids (2026-12-09: were inline, so they never collapsed on phones) ── */
+.hero-grid { display: grid; grid-template-columns: 1.1fr 1fr; gap: 56px; align-items: center; }
+.feature-row { display: grid; grid-template-columns: 1fr 1fr; gap: 48px; align-items: center; }
+.belief-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+.privacy-grid { display: grid; grid-template-columns: 1fr 1.2fr; gap: 36px; align-items: center; }
+.hero-grid > *, .feature-row > *, .belief-grid > *, .privacy-grid > * { min-width: 0; }
+@media (max-width: 860px) {
+  .hero-grid { grid-template-columns: 1fr; gap: 32px; }
+  .feature-row, .privacy-grid { grid-template-columns: 1fr; gap: 24px; }
+  .belief-grid { grid-template-columns: 1fr; }
+  .landing-section { padding-left: 20px !important; padding-right: 20px !important; }
+  .landing-quote { padding: 32px 24px !important; }
+  .feature-row h2 { font-size: 28px !important; }
+}
+
 /* ── GetsToKnowYou cards ─────────────────────────────────────────────────── */
 
 .knows-you-cards {
@@ -534,6 +565,14 @@ html.lenis body { height: auto; }
   .desktop-nav { display: none; }
   .mobile-nav  { display: flex; }
   .app-main    { padding: 20px 16px 88px; }
+}
+@media (max-width: 767px) {
+  /* Five pills side by side overflowed a 390px screen: icon over label, equal shares. */
+  .mobile-nav { gap: 2px; padding-left: 6px !important; padding-right: 6px !important; }
+  .mobile-nav button.tap-44 {
+    flex: 1 1 0; min-width: 0; flex-direction: column; gap: 2px;
+    padding: 6px 2px !important; font-size: 11.5px !important; white-space: nowrap;
+  }
 }
 
 /* Scrollbars: thin, warm */
@@ -1030,6 +1069,14 @@ html.lenis body { height: auto; }
 }
 .onb-done-actions { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
 
+/* The growing plant lives in the left gutter. 50% - 320px is the card column's left edge, so the plant's
+   190px + 25px gap always clears it; below 1100px there is no gutter, so it is hidden. */
+.onb-garden {
+  display: none; position: fixed; bottom: 0; width: 190px; z-index: 0; pointer-events: none;
+  left: calc(50% - 320px - 215px);
+}
+@media (min-width: 1100px) { .onb-garden { display: block; } }
+
 @media (max-width: 560px) {
   .onb-shell { padding: 24px 16px 48px; }
   .onb-progress { margin-bottom: 22px; }
@@ -1174,4 +1221,12 @@ html.lenis body { height: auto; }
   .symptom-history-grid [data-early] { display: none; }
   .weeks-long { display: none; }
   .weeks-short { display: inline; }
+}
+
+/* ── Phone fixes found in the 2026-12-09 audit ───────────────────────────── */
+.ink-btn { white-space: nowrap; }
+@media (max-width: 560px) {
+  .greeting-card { padding: 24px 20px !important; gap: 12px !important; }
+  .greeting-card h2 { font-size: 30px !important; }
+  .greeting-art { display: none !important; }
 }

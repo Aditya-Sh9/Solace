@@ -85,7 +85,7 @@ export default function InkCard({
 
   const mergedStyle: CSSProperties = {
     cursor: onClick ? 'pointer' : 'default',
-    transition: 'transform 360ms cubic-bezier(.34,1.3,.64,1), filter 320ms ease, background-color 520ms ease',
+    transition: 'transform 360ms cubic-bezier(.34,1.4,.64,1), filter 320ms ease, background-color 520ms ease',
     position: 'relative',
     ...style,
     ...(hand ? { background: 'transparent', border: 'none' } : {}),

@@ -5,6 +5,7 @@ import { AnimatePresence, MotionConfig, motion } from 'framer-motion'
 import type { ComponentType } from 'react'
 import ProgressBar from './ProgressBar'
 import FloatingBackground from '@/src/components/ui/FloatingBackground'
+import OnboardingGarden from './OnboardingGarden'
 import type { OnboardingFormData } from '@/src/types/onboarding'
 import StepSplash    from './steps/StepSplash'
 import StepNameAge   from './steps/StepNameAge'
@@ -108,7 +109,8 @@ function OnboardingSteps({ initialData }: { initialData: OnboardingFormData }) {
     // branching render output on useReducedMotion() (the hero's hydration bug, Phase 7 list).
     <MotionConfig reducedMotion="user">
       <div className="onb-shell">
-        <FloatingBackground density="minimal" />
+        <FloatingBackground variant="gutters" />
+        <OnboardingGarden progress={step / (steps.length - 1)} />
         <div className="onb-column">
           <div className="onb-progress" style={{ visibility: step === 0 ? 'hidden' : 'visible' }}>
             <ProgressBar current={step} total={questionCount} />
