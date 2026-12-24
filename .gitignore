@@ -49,3 +49,19 @@ solace-reel/
 
 # Team division charts (local only, never commit)
 docs/team-division/
+
+# Local documents: papers, reports, decks, review notes (never commit).
+# Only the project docs that the README links to stay in the repo.
+docs/*
+!docs/README.md
+!docs/ARCHITECTURE.md
+!docs/CONTRIBUTING.md
+!docs/DEPLOYMENT.md
+!docs/SETUP.md
+Documents/
+README_CHANGES.md
+*.ppt
+*.pptx
+*.doc
+*.docx
+*.pdf
