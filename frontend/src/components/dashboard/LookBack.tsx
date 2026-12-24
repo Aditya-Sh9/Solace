@@ -8,7 +8,7 @@ import { HandDrawnUnderline } from '@/src/components/ui/Illustrations'
 import InkCalendar from '@/src/components/ui/InkCalendar'
 import DayDetailCard from './DayDetailCard'
 import { HandDrawnFrame, InkCard, MoodFace, type MoodFaceProps } from '@/src/components/ui'
-import { addDays, dayKey, formatDayLong } from '@/src/lib/format/calendar-dates'
+import { addDays, dayKey, formatDayLong, localToday } from '@/src/lib/format/calendar-dates'
 import type { CheckinHistory } from '@/src/hooks/use-checkin-history'
 
 export interface SelectedDay {
@@ -25,8 +25,8 @@ interface LookBackProps {
 
 export default function LookBack({ history, selected, onPick }: LookBackProps) {
   const { byDay, isFull, hasFailed, loadAll, records } = history
-  // Client-only (this renders after the dashboard fetch), and the same UTC "today" the server stamps check-ins with.
-  const [today] = useState(() => new Date().toISOString().slice(0, 10))
+  // Client-only (this renders after the dashboard fetch), and the same local day check-ins are filed under.
+  const [today] = useState(() => localToday())
 
   useEffect(() => { loadAll() }, [loadAll])
 

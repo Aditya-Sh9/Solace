@@ -7,7 +7,9 @@ import { env } from '../../config/env'
 // overloaded: 3.8 and 3.7 returned 503 while 3.6 and 3.5 answered in ~2s), then the `*-latest`
 // lite alias, which follows Google's current generation and so outlives any pinned retirement.
 export const DEFAULT_GEMINI_MODEL = 'gemini-3.8-flash'
-const FALLBACK_GEMINI_MODELS = ['gemini-3.6-flash', 'gemini-flash-lite-latest']
+/** Always up, noticeably plainer. Only used for topics that have next to nothing yet. */
+export const SMALL_GEMINI_MODEL = 'gemini-flash-lite-latest'
+const FALLBACK_GEMINI_MODELS = ['gemini-3.6-flash', SMALL_GEMINI_MODEL]
 
 export function geminiModelChain(): string[] {
   const primary = env.GEMINI_MODEL ?? DEFAULT_GEMINI_MODEL

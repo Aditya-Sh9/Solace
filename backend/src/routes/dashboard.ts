@@ -1,14 +1,14 @@
 import { Router } from 'express'
 import { requireAuth } from '../middleware/auth'
 import { prisma } from '../services/prisma'
-import { getTodayUTC, calculateStreak, computeWeeklyStats } from '../services/checkin-service'
+import { resolveToday, calculateStreak, computeWeeklyStats } from '../services/checkin-service'
 
 const router = Router()
 
 // GET /api/dashboard — composite payload for the dashboard page
 router.get('/', requireAuth, async (req, res) => {
   const { userId } = req.user!
-  const today      = getTodayUTC()
+  const today      = resolveToday(req.get('x-local-date'))
 
   const [todayEntry, history, allDates, recentInsights] = await Promise.all([
     prisma.checkIn.findFirst({
@@ -32,8 +32,8 @@ router.get('/', requireAuth, async (req, res) => {
     }),
   ])
 
-  const streak = calculateStreak(allDates.map(r => r.date))
-  const stats  = computeWeeklyStats(history)
+  const streak = calculateStreak(allDates.map(r => r.date), today)
+  const stats  = computeWeeklyStats(history, today)
 
   res.json({ data: { today: todayEntry, history, streak, stats, insights: recentInsights } })
 })

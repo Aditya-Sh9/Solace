@@ -122,7 +122,7 @@ export default function GetsToKnowYou() {
           lineHeight: 1.55,
         }}>
           Your journal is encrypted and unreadable to us.
-          Patterns are found on your data, never shared.
+          Your check-ins stay with Solace. We don&apos;t send them to any AI company.
         </p>
 
       </div>

@@ -3,16 +3,17 @@
 import IllustratedSlider from '@/src/components/ui/IllustratedSlider'
 
 interface EnergyRowProps {
-  value:    number   // 1–6
+  value:    number | null   // 1–6
+  onClear:  () => void
   onChange: (v: number) => void
 }
 
-export default function EnergyRow({ value, onChange }: EnergyRowProps) {
+export default function EnergyRow({ value, onChange, onClear }: EnergyRowProps) {
   return (
     <IllustratedSlider
       label="Energy"
       value={value}
-      onChange={onChange}
+      onChange={onChange} onClear={onClear}
       min={1}
       max={6}
       icon={

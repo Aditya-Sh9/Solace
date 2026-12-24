@@ -113,6 +113,10 @@ export default function InsightsListPage() {
           ))}
         </div>
       )}
+
+      <p className="insights-privacy">
+        Put together on our own servers. We don&apos;t send your check-ins to any AI company. <Link href="/privacy">How that works</Link>
+      </p>
     </div>
   )
 }

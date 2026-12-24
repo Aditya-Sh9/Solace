@@ -3,7 +3,7 @@ import { z } from 'zod'
 import { requireAuth } from '../middleware/auth'
 import { prisma } from '../services/prisma'
 import { hasCycleAccess } from '../services/cycle-access'
-import { getTodayUTC } from '../services/checkin-service'
+import { resolveToday } from '../services/checkin-service'
 import { getCycleSettings, toISODate } from '../services/cycle-service'
 import {
   cycleToday, phaseOn, phaseRanges, learnCycleLength, toDayNumber,
@@ -40,7 +40,7 @@ export const LOG_SYMPTOMS = [
 // GET /api/wellness/cycle — settings, where today sits, the phase map, and today's log.
 router.get('/cycle', async (req, res) => {
   const { userId } = req.user!
-  const today = getTodayUTC()
+  const today = resolveToday(req.get('x-local-date'))
   const [settings, log] = await Promise.all([
     getCycleSettings(userId),
     prisma.cycleEntry.findUnique({ where: { userId_date: { userId, date: today } }, select: { symptoms: true, intensity: true } }),
@@ -73,7 +73,7 @@ router.put('/cycle', async (req, res) => {
     res.status(400).json({ data: null, error: OFF })
     return
   }
-  const age = toDayNumber(getTodayUTC()) - toDayNumber(parsed.data.lastPeriodStart)
+  const age = toDayNumber(resolveToday(req.get('x-local-date'))) - toDayNumber(parsed.data.lastPeriodStart)
   if (age < 0) {
     res.status(400).json({ data: null, error: "That date hasn't happened yet — pick the day it last started?" })
     return
@@ -106,7 +106,7 @@ router.post('/cycle/started', async (req, res) => {
     res.status(400).json({ data: null, error: 'Set up your cycle first, then this will keep it in step.' })
     return
   }
-  const today = getTodayUTC()
+  const today = resolveToday(req.get('x-local-date'))
   if (toDayNumber(today) === toDayNumber(profile.lastPeriodStart)) {
     res.json({ data: { ok: true, cycleLength: profile.cycleLength } })
     return
@@ -139,7 +139,7 @@ router.put('/log', async (req, res) => {
     return
   }
   const { userId, email } = req.user!
-  const today = getTodayUTC()
+  const today = resolveToday(req.get('x-local-date'))
   const settings = await getCycleSettings(userId)
   const phase = settings ? phaseOn(settings, today) : null
   const symptoms = [...new Set(parsed.data.symptoms)]
@@ -164,7 +164,7 @@ router.get('/log', async (req, res) => {
     res.status(400).json({ data: null, error: OFF })
     return
   }
-  const since = new Date(getTodayUTC().getTime() - parsed.data.days * 86_400_000)
+  const since = new Date(resolveToday(req.get('x-local-date')).getTime() - parsed.data.days * 86_400_000)
   const entries = await prisma.cycleEntry.findMany({
     where:   { userId: req.user!.userId, date: { gte: since } },
     orderBy: { date: 'asc' },

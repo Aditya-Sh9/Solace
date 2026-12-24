@@ -23,6 +23,30 @@ export function hasPasswordIdentity(user: User): boolean {
   return user.identities?.some(i => i.provider === 'email') ?? false
 }
 
+// The salt comes from the backend, which can take most of a minute to wake up. Signing in waits this
+// long for it, then carries on; the key still lands in the background if the answer comes later.
+const KEY_WAIT_MS = 2500
+
+// Bumped by every sign-in and sign-out, so a late key is never cached for someone who has left.
+let authTurn = 0
+
+/** Best-effort: without a cached key the journal simply asks for the password. Never blocks or throws. */
+async function prepareJournalKey(password: string): Promise<void> {
+  const turn = ++authTurn
+  const derive = async () => {
+    const { data } = await getJournalSalt()
+    // A journal pinned to a passphrase must never get a password-derived key cached —
+    // pages written with it would then never open with the passphrase.
+    if (!data || data.keyKind === 'PASSPHRASE') return
+    const key = await deriveKey(password, data.salt)
+    if (turn === authTurn) await cacheKey(key)
+  }
+  await Promise.race([
+    derive().catch(() => { /* the journal's unlock prompt covers it */ }),
+    new Promise(resolve => setTimeout(resolve, KEY_WAIT_MS)),
+  ])
+}
+
 export function useAuth(): UseAuthReturn {
   const [user,    setUser]    = useState<User | null>(null)
   const [session, setSession] = useState<Session | null>(null)
@@ -45,19 +69,8 @@ export function useAuth(): UseAuthReturn {
   const signIn = useCallback(async (email: string, password: string) => {
     const { error } = await createClient().auth.signInWithPassword({ email, password })
     if (!error) {
-      // Password is only ever in scope here, inside this closure — derive and cache
-      // the journal key now, before it falls out of scope. Best-effort: a failure here
-      // (e.g. backend unreachable) just means the journal's "unlock" prompt handles it
-      // later — it must never block login.
-      try {
-        const { data: saltData } = await getJournalSalt()
-        // A journal pinned to a passphrase must never get a password-derived key cached —
-        // pages written with it would then never open with the passphrase.
-        if (saltData && saltData.keyKind !== 'PASSPHRASE') {
-          const key = await deriveKey(password, saltData.salt)
-          await cacheKey(key)
-        }
-      } catch { /* journal key derivation is best-effort — never blocks sign-in */ }
+      // Password is only ever in scope here, inside this closure, so the journal key is derived now.
+      await prepareJournalKey(password)
     }
     return { error: error?.message ?? null }
   }, [])
@@ -65,19 +78,14 @@ export function useAuth(): UseAuthReturn {
   const signUp = useCallback(async (email: string, password: string, name: string) => {
     const { data, error } = await createClient().auth.signUp({
       email, password,
-      options: { data: { name } },
+      // Where the confirmation link lands once email confirmation is on; it signs them in from there.
+      options: { data: { name }, emailRedirectTo: `${window.location.origin}/auth/callback` },
     })
     if (!error && data.session) {
       // Only possible when email confirmation is off / already satisfied — otherwise
       // there's no session yet to call the backend with, and the key derives on the
       // eventual first real sign-in instead.
-      try {
-        const { data: saltData } = await getJournalSalt()
-        if (saltData) {
-          const key = await deriveKey(password, saltData.salt)
-          await cacheKey(key)
-        }
-      } catch { /* journal key derivation is best-effort — never blocks sign-up */ }
+      await prepareJournalKey(password)
     }
     return {
       error: error?.message ?? null,
@@ -106,6 +114,7 @@ export function useAuth(): UseAuthReturn {
   }, [])
 
   const signOut = useCallback(async () => {
+    authTurn++
     await createClient().auth.signOut()
     clearCachedKey()
   }, [])

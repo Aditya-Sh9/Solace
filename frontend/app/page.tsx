@@ -131,6 +131,13 @@ export default function Page() {
                 free · no streaks · no shame
               </span>
             </div>
+            <p className="hero-promise">
+              <Icon.Lock size={16} />
+              <span>
+                <strong>No AI company sees what you share.</strong> Your patterns are found on our own servers.{' '}
+                <Link href="/privacy">How that works</Link>
+              </span>
+            </p>
           </div>
 
           <HeroVisual />
@@ -225,13 +232,14 @@ export default function Page() {
             <Icon.Lock size={22} />
             <div className="eyebrow" style={{ marginTop: 12, marginBottom: 6 }}>A small promise</div>
             <h3 className="serif" style={{ fontSize: 26, fontWeight: 500, lineHeight: 1.15, marginBottom: 12 }}>
-              Your words are yours.
+              No AI company sees what you share.
             </h3>
             <p style={{ color: 'var(--ink-soft)', fontSize: 15, lineHeight: 1.6 }}>
-              Journal entries are encrypted on your device. Patterns surface
-              locally. There&apos;s no growth team poking at your sleep data, no
-              dashboard for someone else to share, no AI summarizing your
-              feelings back at you.
+              Solace finds your patterns on its own servers. Google&apos;s Gemini helps
+              us with wording, but all it ever writes is sentences with blanks in them.
+              We fill in your part, and it never finds out. Your journal goes
+              further: it&apos;s encrypted on your device, so even we can&apos;t read
+              it. <Link href="/privacy" style={{ color: 'var(--accent)' }}>What goes where</Link>
             </p>
           </InkCard>
           </div>

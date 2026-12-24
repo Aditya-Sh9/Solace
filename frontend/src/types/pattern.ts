@@ -6,6 +6,7 @@ export interface PatternEntry {
 }
 
 export interface PatternPrediction {
+  day:    'today' | 'tomorrow'   // the day after the newest check-in
   mood:   'lower' | 'steady' | 'brighter'
   energy: 'lower' | 'steady' | 'brighter'
 }

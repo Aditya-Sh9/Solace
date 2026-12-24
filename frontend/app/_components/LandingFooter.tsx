@@ -31,9 +31,8 @@ export default function LandingFooter() {
         <Logo />
 
         <nav className="landing-footer-links" aria-label="Footer navigation">
-          <a href="#">Why Solace</a>
-          <a href="#">Privacy</a>
-          <a href="#">Journal</a>
+          <Link href="/#how-it-works">How it works</Link>
+          <Link href="/privacy">Privacy</Link>
         </nav>
 
         <p style={{ fontSize: 13, color: 'var(--ink-muted)', fontStyle: 'italic', margin: 0 }}>

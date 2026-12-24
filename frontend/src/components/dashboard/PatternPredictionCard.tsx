@@ -113,8 +113,8 @@ export default function PatternPredictionCard() {
               flexWrap:     'wrap',
             }}
           >
-            <PredictionBand label="mood tomorrow" band={prediction.mood} />
-            <PredictionBand label="energy tomorrow" band={prediction.energy} />
+            <PredictionBand label={`mood ${prediction.day}`} band={prediction.mood} />
+            <PredictionBand label={`energy ${prediction.day}`} band={prediction.energy} />
           </div>
         )}
 

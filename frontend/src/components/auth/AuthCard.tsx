@@ -594,7 +594,8 @@ function SignupForm({ setMode }: { setMode: (m: AuthMode) => void }) {
         }}>
           <SketchyCheck on={agree} onClick={() => setAgree(a => !a)} label="I've read the quiet promise" />
           I&apos;ve read the{' '}
-          <a href="#" style={{
+          {/* New tab: following it in place would throw away what they've typed */}
+          <a href="/privacy" target="_blank" rel="noopener" style={{
             color: 'var(--accent)',
             borderBottom: '1px dashed var(--accent-soft)',
             textDecoration: 'none', margin: '0 2px',

@@ -6,6 +6,9 @@ dotenv.config()
 const envSchema = z.object({
   PORT:                z.coerce.number().default(4000),
   NODE_ENV:            z.enum(['development', 'production', 'test']).default('development'),
+  // How many proxies sit in front of the server, for the IP-keyed limit. 0 = don't trust
+  // X-Forwarded-For at all. Never `true`: that lets a caller invent their own address.
+  TRUST_PROXY_HOPS:    z.coerce.number().int().min(0).max(5).default(0),
   FRONTEND_URL:        z.string().default('http://localhost:3000'),
   DATABASE_URL:             z.string(),
   SUPABASE_URL:             z.string(),

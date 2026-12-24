@@ -22,6 +22,7 @@ export const sleepDebtRule: RuleFn = (_profile, checkIns) => {
 
   return {
     id: 'SLEEP_DEBT',
+    facts: { short_nights: String(shortNights), avg_sleep: String(Math.round(avgSleep * 10) / 10), sleep_days: String(sleepValues.length) },
     evidence: [
       `Average sleep across ${sleepValues.length} logged days: ${avgSleep.toFixed(1)}h (below 6.5h threshold)`,
       `${shortNights} nights with fewer than 6 hours of sleep`,
@@ -43,6 +44,7 @@ export const dehydrationRule: RuleFn = (_profile, checkIns) => {
 
   return {
     id: 'DEHYDRATION',
+    facts: { dry_days: String(dryDays), water_days: String(waterValues.length) },
     evidence: [
       `Average water intake across ${waterValues.length} logged days: ${avgWater.toFixed(1)} glasses (below 5 threshold)`,
       `${dryDays} days with ≤4 glasses of water`,
@@ -63,6 +65,7 @@ export const sedentaryRule: RuleFn = (profile, checkIns) => {
 
   return {
     id: 'SEDENTARY',
+    facts: { indoor_days: String(lowSunDays), sun_days: String(sunValues.length) },
     evidence: [
       `Self-reported activity level: ${profile.activityLevel.toLowerCase().replace('_', ' ')}`,
       `${lowSunDays} days with ≤10 minutes of outdoor sunlight`,

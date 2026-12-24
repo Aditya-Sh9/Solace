@@ -5,7 +5,7 @@ from scipy.stats import rankdata
 from sklearn.ensemble import GradientBoostingRegressor
 from sklearn.inspection import permutation_importance as sk_perm_importance
 
-from .features import FEATURE_COLS, prepare_training_data
+from .features import FEATURE_COLS, latest_feature_row, prepare_training_data
 from .schemas import CheckInPayload, Pattern, Prediction, PredictResponse, Quality
 
 TRAIN_GATE = 14
@@ -216,8 +216,9 @@ def train_and_predict(checkins: list[CheckInPayload]) -> PredictResponse:
             ),
         )
 
-    # Predict using the most recent day's features (→ tomorrow)
-    last_features = X[-1:, :]
+    # Predict the day after the newest check-in. Not X[-1]: that is the last *pair*, whose
+    # "next day" is the newest check-in itself.
+    last_features = latest_feature_row(checkins)
     pred_mood = float(np.clip(mood_model.predict(last_features)[0], 1.0, 6.0))
     pred_energy = float(np.clip(energy_model.predict(last_features)[0], 1.0, 6.0))
 

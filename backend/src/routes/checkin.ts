@@ -2,7 +2,7 @@ import { Router } from 'express'
 import { z } from 'zod'
 import { requireAuth } from '../middleware/auth'
 import { prisma } from '../services/prisma'
-import { getTodayUTC, calculateStreak } from '../services/checkin-service'
+import { resolveToday, calculateStreak } from '../services/checkin-service'
 import { phaseForUserOn } from '../services/cycle-service'
 
 const router = Router()
@@ -28,7 +28,7 @@ router.post('/', requireAuth, async (req, res) => {
   }
 
   const { userId, email } = req.user!
-  const today             = getTodayUTC()
+  const today             = resolveToday(req.get('x-local-date'))
   const data              = parsed.data
 
   // Ensure the public.users row exists — Supabase auth.users ≠ public.users.
@@ -78,7 +78,7 @@ router.post('/', requireAuth, async (req, res) => {
 // GET /api/checkin/today — today's row or null (used to detect edit mode)
 router.get('/today', requireAuth, async (req, res) => {
   const { userId } = req.user!
-  const today      = getTodayUTC()
+  const today      = resolveToday(req.get('x-local-date'))
 
   const checkIn = await prisma.checkIn.findFirst({
     where: { userId, date: today, deletedAt: null },
@@ -112,7 +112,7 @@ router.get('/streak', requireAuth, async (req, res) => {
     take:    400, // more than a year — practical ceiling
   })
 
-  const streak = calculateStreak(rows.map(r => r.date))
+  const streak = calculateStreak(rows.map(r => r.date), resolveToday(req.get('x-local-date')))
   res.json({ data: { streak } })
 })
 

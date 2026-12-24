@@ -110,3 +110,22 @@ def prepare_training_data(
     weights = compute_recency_weights(pairs["date_t"])
 
     return X, y_mood, y_energy, weights
+
+
+def latest_feature_row(checkins: list[CheckInPayload]) -> np.ndarray:
+    """
+    The newest check-in as a 1xF row: what "the next day" is predicted from.
+    It has no next day yet, so it is never in the training pairs; reusing the last
+    pair's features would predict a day that has already been logged.
+    Gaps are filled with the training medians, the same values the model was fitted on.
+    """
+    newest = max(checkins, key=lambda c: c.date).model_dump()
+    pairs = build_pairs(checkins)
+    row: list[float] = []
+    for col in FEATURE_COLS:
+        value = newest[col]
+        if value is None:
+            seen = pd.to_numeric(pairs[col], errors="coerce").dropna() if not pairs.empty else pd.Series(dtype=float)
+            value = seen.median() if len(seen) > 0 else 0.0
+        row.append(float(value))
+    return np.array([row], dtype=float)

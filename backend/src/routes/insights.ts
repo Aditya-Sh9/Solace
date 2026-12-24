@@ -2,6 +2,7 @@ import { Router } from 'express'
 import { z } from 'zod'
 import { requireAuth } from '../middleware/auth'
 import { prisma } from '../services/prisma'
+import { resolveToday } from '../services/checkin-service'
 import { runInsightPipeline } from '../services/insight-pipeline'
 
 const router = Router()
@@ -10,7 +11,7 @@ const router = Router()
 router.post('/refresh', requireAuth, async (req, res) => {
   const { userId } = req.user!
 
-  const result = await runInsightPipeline(userId)
+  const result = await runInsightPipeline(userId, resolveToday(req.get('x-local-date')))
 
   if (result.status === 'insufficient_data') {
     res.status(412).json({
@@ -25,6 +26,14 @@ router.post('/refresh', requireAuth, async (req, res) => {
     res.status(429).json({
       data: null,
       error: `You're checking in too quickly — try again in about ${hoursLeft} hour${hoursLeft === 1 ? '' : 's'}.`,
+    })
+    return
+  }
+
+  // Not an error: there's a next step, and the page takes the person to it.
+  if (result.status === 'needs_onboarding') {
+    res.json({
+      data: { insights: [], generated: 'fallback', next: 'onboarding' },
     })
     return
   }

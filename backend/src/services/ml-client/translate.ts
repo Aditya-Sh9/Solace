@@ -4,38 +4,40 @@ import type { MlPattern } from './schema'
 // Voice-compliant copy for each (feature, direction, target) combination.
 // All strings validated manually against the banned-phrase list and again at runtime.
 // Hedging language only — no causation, no prescription.
+// `positive` = more of the feature goes with a HIGHER score the next day; `negative` = more of it goes
+// with a LOWER score. A `negative` line must therefore say "more X … lower", never "less X … lower".
 const PATTERN_COPY: Record<
   string,
   Partial<Record<'positive' | 'negative', Partial<Record<'mood' | 'energy', string>>>>
 > = {
   sleep_hours: {
     positive: {
-      mood:   'On days with more sleep, your mood tends to feel a little steadier.',
+      mood:   'After longer sleep, your mood tends to feel a little steadier the next day.',
       energy: 'More sleep seems to come with higher energy the next day.',
     },
     negative: {
-      mood:   'Your mood might dip slightly on days with less sleep.',
-      energy: 'Less sleep seems connected to your energy feeling lower.',
+      mood:   'Oddly, longer sleep seems to come before a slightly lower mood for you. Worth noticing.',
+      energy: 'Oddly, longer sleep seems to come before lower energy for you. Worth noticing.',
     },
   },
   water_glasses: {
     positive: {
-      mood:   'Staying hydrated might come with a gentle lift in mood.',
-      energy: 'More water seems to come with steadier energy.',
+      mood:   'Days with more water might come before a gentle lift in mood.',
+      energy: 'Days with more water seem to come before steadier energy.',
     },
     negative: {
-      mood:   'Your mood might feel a little lower on days with less water.',
-      energy: 'Less water seems connected to your energy dipping slightly.',
+      mood:   'For you, days with more water seem to come before a slightly lower mood. Worth noticing.',
+      energy: 'For you, days with more water seem to come before slightly lower energy. Worth noticing.',
     },
   },
   sunlight_minutes: {
     positive: {
-      mood:   'More time outdoors might come with your mood feeling steadier.',
-      energy: 'Getting outside seems connected to your energy being higher.',
+      mood:   'More time outdoors might come before a steadier mood the next day.',
+      energy: 'Getting outside seems connected to higher energy the next day.',
     },
     negative: {
-      mood:   'Less time outdoors might be linked to your mood feeling lower.',
-      energy: 'Less sunlight seems to come with your energy dipping.',
+      mood:   'For you, more time outdoors seems to come before a slightly lower mood. Worth noticing.',
+      energy: 'For you, more time outdoors seems to come before lower energy. It might be a tiring kind of day out.',
     },
   },
   stress_level: {
@@ -45,18 +47,18 @@ const PATTERN_COPY: Record<
       energy: 'There might be a pattern here in how stress and energy relate for you.',
     },
     negative: {
-      mood:   'Higher stress seems to come with your mood feeling lower.',
-      energy: 'Higher stress seems connected to your energy dipping.',
+      mood:   'Higher stress seems to come before a lower mood the next day.',
+      energy: 'Higher stress seems connected to your energy dipping the next day.',
     },
   },
   food_group_count: {
     positive: {
-      mood:   'Eating a wider variety of foods might come with a gentle lift in mood.',
-      energy: 'More food variety seems connected to your energy feeling steadier.',
+      mood:   'Eating a wider variety of foods might come before a gentle lift in mood.',
+      energy: 'More food variety seems connected to steadier energy the next day.',
     },
     negative: {
       mood:   'There might be something worth noticing about food variety and how your mood feels.',
-      energy: 'Less food variety might be linked to your energy feeling lower.',
+      energy: 'For you, more food variety seems to come before slightly lower energy. Worth noticing.',
     },
   },
   symptom_count: {
@@ -66,8 +68,8 @@ const PATTERN_COPY: Record<
       energy: 'There might be something worth noticing about how symptoms and energy relate for you.',
     },
     negative: {
-      mood:   'More symptoms seem to come with your mood feeling lower.',
-      energy: 'More symptoms seem connected to your energy dipping.',
+      mood:   'Days with more symptoms seem to come before a lower mood.',
+      energy: 'Days with more symptoms seem to come before lower energy.',
     },
   },
 }

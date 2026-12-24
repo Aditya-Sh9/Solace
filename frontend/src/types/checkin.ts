@@ -1,9 +1,10 @@
 // Local types for check-in domain — not imported from shared/ (Phase 1 decision)
 import type { Insight } from './insight'
 
+// Null everywhere means "not answered". Mood and energy have to be answered before saving.
 export interface CheckInFormData {
-  moodScore:       number        // 1–6
-  energyScore:     number        // 1–6
+  moodScore:       number | null // 1–6
+  energyScore:     number | null // 1–6
   sleepHours:      number | null
   waterGlasses:    number | null
   sunlightMinutes: number | null

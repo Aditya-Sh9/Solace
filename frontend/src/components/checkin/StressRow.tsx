@@ -4,17 +4,18 @@ import IllustratedSlider from '@/src/components/ui/IllustratedSlider'
 import { STRESS_LABELS } from '@/src/constants/checkin'
 
 interface StressRowProps {
-  value:    number   // 1–5
+  value:    number | null   // 1–5
+  onClear:  () => void
   onChange: (v: number) => void
 }
 
-export default function StressRow({ value, onChange }: StressRowProps) {
+export default function StressRow({ value, onChange, onClear }: StressRowProps) {
   return (
     <div>
       <IllustratedSlider
         label="Stress"
         value={value}
-        onChange={onChange}
+        onChange={onChange} onClear={onClear}
         min={1}
         max={5}
         icon={
@@ -26,7 +27,7 @@ export default function StressRow({ value, onChange }: StressRowProps) {
           </svg>
         }
       />
-      {value > 0 && (
+      {value !== null && (
         <p className="hand" style={{
           textAlign: 'right', marginTop: 4, fontSize: 15,
           color: 'var(--ink-muted)',

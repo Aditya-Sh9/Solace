@@ -1,7 +1,7 @@
 'use client'
 
-// Demo-account-only line under the refresh button: did the last refresh come from Gemini or from
-// the prepared fallback copy? (user request 2026-10-22; gate in src/lib/dev/ai-status.ts). No mock —
+// Demo-account-only line under the refresh button: did the last refresh use a phrasing from
+// Gemini's library or a hand-written starter? (user request 2026-10-22; gate in src/lib/dev/ai-status.ts). No mock —
 // a quiet Caveat-free caption in the page's muted ink, deliberately not in the product's voice
 // because it's a diagnostic, not copy for people (MISSING_REFERENCES.md).
 
@@ -17,13 +17,13 @@ const WHEN = (at: number, now: number): string => {
 
 export default function AiStatusNote({ status, now }: { status: AiStatus | null; now: number }) {
   if (!status) {
-    return <p className="ai-status ai-status--idle">demo only · refresh to see whether Gemini is answering</p>
+    return <p className="ai-status ai-status--idle">demo only · refresh to see where the wording comes from</p>
   }
   const isGemini = status.source === 'gemini'
   return (
     <p className={`ai-status ai-status--${status.source}`} role="status">
       <i aria-hidden className="ai-status-dot" />
-      demo only · {isGemini ? 'written by Gemini' : 'Gemini didn’t answer — prepared notes used'} · {WHEN(status.at, now)}
+      demo only · {isGemini ? 'worded with a Gemini phrasing' : 'worded with a starter phrasing'} · {WHEN(status.at, now)}
     </p>
   )
 }

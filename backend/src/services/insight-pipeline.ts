@@ -1,15 +1,16 @@
 import { prisma } from './prisma'
 import { runRuleEngine } from './rule-engine/index'
-import { FALLBACK_COPY } from './rule-engine/fallback-copy'
-import { synthesizeInsights } from './gemini/synthesize'
-import { validateTone } from './gemini/validate'
-import { GeminiUnavailable, GeminiTimeout, GeminiSchemaError, GeminiExhausted } from './gemini/errors'
 import { predictPatterns } from './ml-client/client'
-import { patternToCopy } from './ml-client/translate'
-import type { CheckInPayload } from './ml-client/schema'
-import type { CheckInSnapshot, ProfileSnapshot, Flag } from './rule-engine/types'
+import { toMlPayload } from './ml-client/payload'
+import { composeInsights, topicsFor, withCovered, type Draft } from './phrases/compose'
+import { loadLibrary } from './phrases/library'
+import { findTrends } from './phrases/trends'
+import type { CheckInPayload, MlPattern } from './ml-client/schema'
+import type { CheckInSnapshot, ProfileSnapshot } from './rule-engine/types'
 import type { InsightType } from '@prisma/client'
-import type { GeminiInsight } from './gemini/schema'
+
+// Everything here happens on our own servers. The wording comes from the phrase library, which Gemini
+// stocks separately without ever seeing a check-in (phrases/refill.ts). Never call Gemini from this file.
 
 const MIN_CHECKINS = 7
 const REFRESH_COOLDOWN_MS = 6 * 60 * 60 * 1000 // 6h
@@ -18,6 +19,7 @@ export type PipelineResult =
   | { status: 'insufficient_data' }
   | { status: 'cooldown';         nextRefreshAt: Date }
   | { status: 'no_flags' }
+  | { status: 'needs_onboarding' }   // no profile: nowhere to keep the cooldown
   | { status: 'ok';               insights: InsightRow[]; generated: 'gemini' | 'fallback' }
 
 export interface InsightRow {
@@ -30,14 +32,15 @@ export interface InsightRow {
   createdAt: Date
 }
 
-export async function runInsightPipeline(userId: string): Promise<PipelineResult> {
+export async function runInsightPipeline(userId: string, today: Date): Promise<PipelineResult> {
   // 1. Eligibility check
   const checkInCount = await prisma.checkIn.count({ where: { userId, deletedAt: null } })
   if (checkInCount < MIN_CHECKINS) return { status: 'insufficient_data' }
 
   // 2. Rate-limit check (check-and-set pattern per Correction F)
   const currentProfile = await prisma.userProfile.findUnique({ where: { userId } })
-  const lastRefresh = currentProfile?.lastInsightRefreshAt
+  if (!currentProfile) return { status: 'needs_onboarding' }
+  const lastRefresh = currentProfile.lastInsightRefreshAt
   if (lastRefresh) {
     const elapsed = Date.now() - lastRefresh.getTime()
     if (elapsed < REFRESH_COOLDOWN_MS) {
@@ -49,7 +52,7 @@ export async function runInsightPipeline(userId: string): Promise<PipelineResult
   const sevenDaysAgo = new Date()
   sevenDaysAgo.setUTCDate(sevenDaysAgo.getUTCDate() - 7)
 
-  const [recentCheckIns, allCheckIns, profile] = await Promise.all([
+  const [recentCheckIns, allCheckIns] = await Promise.all([
     prisma.checkIn.findMany({
       where:   { userId, deletedAt: null, date: { gte: sevenDaysAgo } },
       orderBy: { date: 'desc' },
@@ -59,7 +62,6 @@ export async function runInsightPipeline(userId: string): Promise<PipelineResult
       where:   { userId, deletedAt: null },
       orderBy: { date: 'asc' },
     }),
-    prisma.userProfile.findUnique({ where: { userId } }),
   ])
 
   const snapshots: CheckInSnapshot[] = recentCheckIns.map(c => ({
@@ -74,114 +76,70 @@ export async function runInsightPipeline(userId: string): Promise<PipelineResult
   }))
 
   const profileSnap: ProfileSnapshot = {
-    dietaryPattern: profile?.dietaryPattern ?? null,
-    activityLevel:  profile?.activityLevel  ?? null,
+    dietaryPattern: currentProfile.dietaryPattern,
+    activityLevel:  currentProfile.activityLevel,
   }
 
   // 4. Run rule engine
   const ruleResult = runRuleEngine(profileSnap, snapshots)
   if (ruleResult.flags.length === 0) return { status: 'no_flags' }
 
-  // 4b. Try ML patterns (additive context for Gemini — never blocks if ML is down)
-  let mlPatterns: string[] | undefined
-  try {
-    const mlPayload: CheckInPayload[] = allCheckIns.map(r => ({
-      date:             r.date.toISOString().slice(0, 10),
-      sleep_hours:      r.sleepHours,
-      water_glasses:    r.waterGlasses,
-      sunlight_minutes: r.sunlightMinutes,
-      stress_level:     r.stressLevel,
-      symptom_count:    r.symptoms.length,
-      food_group_count:  r.foodGroups.length,
-      mood_score:       r.moodScore,
-      energy_level:     r.energyScore,
-    }))
-    const mlResult = await predictPatterns(mlPayload)
-    if (mlResult.trained && mlResult.patterns.length > 0) {
-      mlPatterns = mlResult.patterns
-        .map(p => patternToCopy(p))
-        .filter((s): s is string => s !== null)
-        .slice(0, 3) // top 3 patterns only — keep prompt focused
-    }
-  } catch {
-    // ML unavailable — proceed without pattern context
-  }
-
-  // 5. Try Gemini, fall back gracefully
-  let insightDrafts: GeminiInsight[]
-  let generated: 'gemini' | 'fallback' = 'fallback'
-
-  try {
-    const geminiResult = await synthesizeInsights(ruleResult, mlPatterns)
-    // 6. Validate tone per insight — swap bad ones with fallback copy
-    insightDrafts = geminiResult.insights.map((insight, i) => {
-      const toneCheck = validateTone(insight.body)
-      if (!toneCheck.ok) {
-        const flag = ruleResult.flags[i]
-        if (flag && FALLBACK_COPY[flag.id]) {
-          return { ...FALLBACK_COPY[flag.id], flags: [flag.id] }
-        }
-      }
-      return insight
-    })
-    generated = 'gemini'
-  } catch (err) {
-    if (
-      err instanceof GeminiUnavailable ||
-      err instanceof GeminiTimeout ||
-      err instanceof GeminiSchemaError ||
-      err instanceof GeminiExhausted ||
-      err instanceof Error
-    ) {
-      // The fallback copy hides this from the user, so the log is the only place an outage (a
-      // retired model, a bad key) shows up. The message carries model + status, never the key.
-      console.warn('[insights] Gemini unavailable, using fallback copy:', err instanceof Error ? err.message : err)
-      // Fall back to rule-engine copy for top N flags (max 4)
-      insightDrafts = ruleResult.flags.slice(0, 4).map((flag: Flag) => ({
-        ...FALLBACK_COPY[flag.id],
-        flags: [flag.id],
-      }))
-    } else {
-      throw err
-    }
-  }
-
-  // 7. Persist all insights + update rate-limit timestamp in a transaction
-  // Check-and-set: update only if lastInsightRefreshAt matches what we read (Correction F)
+  // 5. Claim the refresh before the slow part (the ML service), not after it. Check-and-set: only the request that
+  // still sees the timestamp it read gets to continue (Correction F).
   const now = new Date()
-  const updated = await prisma.userProfile.updateMany({
-    where: {
-      userId,
-      lastInsightRefreshAt: lastRefresh ?? null,
-    },
-    data: { lastInsightRefreshAt: now },
+  const claimed = await prisma.userProfile.updateMany({
+    where: { userId, lastInsightRefreshAt: lastRefresh },
+    data:  { lastInsightRefreshAt: now },
   })
-
-  // If count === 0, another concurrent request won the race
-  if (updated.count === 0) {
-    const freshProfile = await prisma.userProfile.findUnique({ where: { userId } })
-    const nextRefreshAt = new Date((freshProfile?.lastInsightRefreshAt?.getTime() ?? Date.now()) + REFRESH_COOLDOWN_MS)
-    return { status: 'cooldown', nextRefreshAt }
+  if (claimed.count === 0) {
+    return { status: 'cooldown', nextRefreshAt: new Date(now.getTime() + REFRESH_COOLDOWN_MS) }
   }
 
-  // Dedupe (2026-12-09): the rules look at the last 7 check-ins, so a flag that already produced a
-  // card in the past 7 days would just be the same card again. Skip those; the cooldown is still spent.
-  const recent = await prisma.insight.findMany({
-    where: { userId, createdAt: { gte: new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000) } },
-    select: { flags: true },
-  })
-  const seen = new Set(recent.map(r => [...r.flags].sort().join('|')))
-  const fresh = insightDrafts.filter(d => !seen.has([...(d.flags ?? [])].sort().join('|')))
+  try {
+    // The rules look at the last week, so a flag that already has a card from this week would only
+    // produce it again. `past` also keeps people from being told something in the same words twice.
+    const past = await prisma.insight.findMany({
+      where:   { userId },
+      orderBy: { createdAt: 'desc' },
+      take:    60,
+      select:  { title: true, body: true, flags: true, createdAt: true },
+    })
+    const weekAgo = now.getTime() - 7 * 24 * 60 * 60 * 1000
+    const told    = withCovered(past.filter(p => p.createdAt.getTime() >= weekAgo).flatMap(p => p.flags))
+    const flags   = ruleResult.flags.filter(f => !told.has(f.id))
+    if (flags.length === 0) return { status: 'ok', insights: [], generated: 'fallback' }
 
-  const created = await prisma.insight.createManyAndReturn({
-    data: fresh.map(d => ({
-      userId,
-      type:  d.type as InsightType,
-      title: d.title,
-      body:  d.body,
-      flags: d.flags ?? [],
-    })),
-  })
+    const patterns = await personalPatterns(allCheckIns.map(toMlPayload))
+    const trends   = findTrends(allCheckIns, today)
+    const library  = await loadLibrary(topicsFor(flags, patterns, trends))
+    const drafts   = composeInsights({ flags, patterns, trends, library, past })
+    return {
+      status:    'ok',
+      insights:  await save(userId, drafts),
+      generated: drafts.some(d => d.source === 'gemini') ? 'gemini' : 'fallback',
+    }
+  } catch (err) {
+    // Nothing was made, so hand the refresh back rather than making them wait six hours for it.
+    await prisma.userProfile.updateMany({
+      where: { userId, lastInsightRefreshAt: now },
+      data:  { lastInsightRefreshAt: lastRefresh },
+    })
+    throw err
+  }
+}
 
-  return { status: 'ok', insights: created, generated }
+/** Our own ML service, not an outside one. Slow or asleep just means cards without a personal pattern. */
+async function personalPatterns(history: CheckInPayload[]): Promise<MlPattern[]> {
+  try {
+    const result = await predictPatterns(history)
+    return result.trained ? result.patterns : []
+  } catch {
+    return []
+  }
+}
+
+async function save(userId: string, drafts: Draft[]): Promise<InsightRow[]> {
+  return prisma.insight.createManyAndReturn({
+    data: drafts.map(({ type, title, body, flags }) => ({ userId, type, title, body, flags })),
+  })
 }

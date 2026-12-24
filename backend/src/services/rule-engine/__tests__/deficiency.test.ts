@@ -14,7 +14,7 @@ function makeCheckIn(overrides: Partial<CheckInSnapshot> = {}): CheckInSnapshot 
     sunlightMinutes: 30,
     stressLevel:     2,
     symptoms:        [],
-    foodGroups:      ['meat', 'vegetables', 'fruits'],
+    foodGroups:      ['red meat', 'other vegetables', 'fruit'],
     ...overrides,
   }
 }
@@ -29,15 +29,15 @@ describe('ironRule', () => {
 
   it('returns null when fatigue present but iron-rich foods adequate', () => {
     const checkIns = Array.from({ length: 7 }, () =>
-      makeCheckIn({ symptoms: ['fatigue'], foodGroups: ['meat'] })
+      makeCheckIn({ symptoms: ['fatigue'], foodGroups: ['red meat'] })
     )
     expect(ironRule(BASE_PROFILE, checkIns)).toBeNull()
   })
 
   it('fires when fatigue ≥3 days + low iron foods ≥4 days + cognitive symptom', () => {
     const checkIns = [
-      ...Array.from({ length: 4 }, () => makeCheckIn({ symptoms: ['fatigue', 'brain fog'], foodGroups: [] })),
-      ...Array.from({ length: 3 }, () => makeCheckIn({ symptoms: ['tired'], foodGroups: [] })),
+      ...Array.from({ length: 4 }, () => makeCheckIn({ symptoms: ['fatigue', 'brain fog'], foodGroups: ['whole grains'] })),
+      ...Array.from({ length: 3 }, () => makeCheckIn({ symptoms: ['tired'], foodGroups: ['sweets'] })),
     ]
     const result = ironRule(BASE_PROFILE, checkIns)
     expect(result).not.toBeNull()
@@ -47,7 +47,7 @@ describe('ironRule', () => {
 
   it('requires cognitive symptom to fire', () => {
     const checkIns = Array.from({ length: 7 }, () =>
-      makeCheckIn({ symptoms: ['fatigue'], foodGroups: [] })
+      makeCheckIn({ symptoms: ['fatigue'], foodGroups: ['whole grains'] })
     )
     expect(ironRule(BASE_PROFILE, checkIns)).toBeNull()
   })
@@ -143,7 +143,7 @@ describe('vitaminCRule', () => {
 
   it('fires when low energy ≥4 days and low fruit/veg ≥4 days', () => {
     const checkIns = [
-      ...Array.from({ length: 5 }, () => makeCheckIn({ energyScore: 2, foodGroups: ['grains'] })),
+      ...Array.from({ length: 5 }, () => makeCheckIn({ energyScore: 2, foodGroups: ['whole grains'] })),
       ...Array.from({ length: 2 }, () => makeCheckIn({ energyScore: 3, foodGroups: [] })),
     ]
     const result = vitaminCRule(BASE_PROFILE, checkIns)

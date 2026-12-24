@@ -6,12 +6,12 @@ import InkCircleSelection from '@/src/components/ui/InkCircleSelection'
 import { MOOD_LABELS } from '@/src/constants/checkin'
 
 interface MoodPickerRowProps {
-  value:    number        // 1–6 (moodScore)
+  value:    number | null // 1–6 (moodScore); null until a face is picked
   onChange: (score: number) => void
 }
 
 export default function MoodPickerRow({ value, onChange }: MoodPickerRowProps) {
-  const activeIndex = value > 0 ? value - 1 : null
+  const activeIndex = value !== null ? value - 1 : null
 
   return (
     <InkCard hand handIntensity={2.4} style={{ padding: 30 }}>
@@ -26,7 +26,7 @@ export default function MoodPickerRow({ value, onChange }: MoodPickerRowProps) {
       </div>
 
       {/* Faces row */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, paddingTop: 8 }}>
+      <div className="mood-faces">
         {([0, 1, 2, 3, 4, 5] as const).map(index => {
           const score    = index + 1
           const isActive = value === score

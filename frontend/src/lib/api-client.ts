@@ -1,4 +1,5 @@
 import { createClient } from './supabase/client'
+import { localToday } from './format/calendar-dates'
 
 const BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000'
 
@@ -16,6 +17,8 @@ export async function apiFetch<T>(
 
     const headers: Record<string, string> = {
       'Content-Type': 'application/json',
+      // "Today" is the person's day, not the server's (backend: resolveToday).
+      'X-Local-Date': localToday(),
       ...(options.headers as Record<string, string>),
     }
     if (session?.access_token) {

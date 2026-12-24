@@ -131,6 +131,20 @@ model Insight {
   @@map("insights")
 }
 
+// Gemini's reusable phrasings, with {blanks} where a person's details go. Deliberately has no link to
+// User: these are written from fixed topics and know nothing about anyone (services/phrases).
+model Phrase {
+  id        String   @id @default(cuid())
+  topic     String
+  title     String?  // cards have one; add-on sentences don't
+  body      String
+  model     String   // which Gemini model wrote it
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@unique([topic, body])
+  @@map("phrases")
+}
+
 // ─────────────────────────────────────────────
 // Women's Wellness — Cycle Tracking
 // ─────────────────────────────────────────────

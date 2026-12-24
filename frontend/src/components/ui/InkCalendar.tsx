@@ -8,7 +8,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { Icon } from './Icons'
 import {
-  addDays, addMonths, clampIso, daysInMonth, formatSpoken, MONTHS_LONG, parseIso, toIso, weekdayOf,
+  addDays, addMonths, clampIso, daysInMonth, formatSpoken, MONTHS_LONG, parseIso, toIso, weekdayOf, localToday,
 } from '@/src/lib/format/calendar-dates'
 
 const WEEKDAYS = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'] as const
@@ -45,7 +45,7 @@ function weeksOf(focus: string): (string | null)[][] {
 export default function InkCalendar({ value, onChange, min, max, today, marked, openOn, autoFocus = false }: InkCalendarProps) {
   // `focus` is both the roving-tabindex day and the month on show.
   const [focus, setFocus] = useState(() =>
-    clampIso(value || openOn || today || max || new Date().toISOString().slice(0, 10), min, max))
+    clampIso(value || openOn || today || max || localToday(), min, max))
   const [prevValue, setPrevValue] = useState(value)
   if (value !== prevValue) {
     // The parent moved the selection (e.g. a graph dot): follow it. Render-time sync, not an effect.

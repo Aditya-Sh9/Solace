@@ -89,4 +89,9 @@ describe('validateTone', () => {
     const copy = "On days with more sleep, your mood tends to feel a little steadier."
     expect(validateTone(copy).ok).toBe(true)
   })
+
+  it('matches whole words, not letters inside other words', () => {
+    expect(validateTone('Feeling secure, with the air-conditioned room humming, might be part of it.').ok).toBe(true)
+    for (const bad of ['some supplements', 'a diagnosis', 'it was cured', 'medicated', 'caused by', 'conditions']) expect(validateTone(bad).ok).toBe(false)
+  })
 })

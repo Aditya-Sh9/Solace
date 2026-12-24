@@ -1,22 +1,10 @@
 import { z } from 'zod'
 
-export const insightTypeSchema = z.enum([
-  'ENCOURAGEMENT',
-  'RECOMMENDATION',
-  'DEFICIENCY_FLAG',
-  'PATTERN',
-])
-
-export const geminiInsightSchema = z.object({
-  type:  insightTypeSchema,
-  title: z.string().min(1).max(120),
-  body:  z.string().min(10).max(500),
-  flags: z.array(z.string()).default([]),
+// Shape only. Whether a phrasing may be used is decided by phrases/check.ts.
+export const phraseResponseSchema = z.object({
+  phrases: z.array(z.object({
+    topic: z.string(),
+    title: z.string().trim().nullish().transform(t => t || null),
+    body:  z.string().trim(),
+  })).min(1).max(100),
 })
-
-export const geminiResponseSchema = z.object({
-  insights: z.array(geminiInsightSchema).min(1).max(4),
-})
-
-export type GeminiInsight = z.infer<typeof geminiInsightSchema>
-export type GeminiResponse = z.infer<typeof geminiResponseSchema>

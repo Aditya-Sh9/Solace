@@ -4,16 +4,17 @@ import IllustratedSlider from '@/src/components/ui/IllustratedSlider'
 import { Icon } from '@/src/components/ui/Icons'
 
 interface SleepRowProps {
-  value:    number
+  value:    number | null
+  onClear:  () => void
   onChange: (v: number) => void
 }
 
-export default function SleepRow({ value, onChange }: SleepRowProps) {
+export default function SleepRow({ value, onChange, onClear }: SleepRowProps) {
   return (
     <IllustratedSlider
       label="Sleep"
       value={value}
-      onChange={onChange}
+      onChange={onChange} onClear={onClear}
       min={0}
       max={12}
       unit="h"

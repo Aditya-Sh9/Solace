@@ -17,8 +17,11 @@ export const SYMPTOM_OPTIONS = [
   'fatigue',
 ] as const
 
+// The backend's food rules match these exact strings (rule-engine/rules/deficiency.ts, held together by a
+// test). Renaming one here means renaming it there; past check-ins keep the old name.
 export const FOOD_GROUP_OPTIONS = [
   'leafy greens',
+  'other vegetables',
   'fruit',
   'whole grains',
   'legumes',

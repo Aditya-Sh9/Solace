@@ -14,4 +14,6 @@ export interface Insight {
 export interface RefreshResponse {
   insights:  Insight[]
   generated: 'gemini' | 'fallback'
+  /** Nothing was made yet because this has to happen first. */
+  next?:     'onboarding'
 }

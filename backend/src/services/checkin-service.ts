@@ -8,17 +8,30 @@ export function getTodayUTC(): Date {
 }
 
 /**
+ * The person's own calendar day. The browser sends it as X-Local-Date, because "today" in UTC is
+ * still yesterday for the first 5.5 hours of a day in India, and check-ins landed on the wrong date.
+ * Every timezone is within one day of UTC, so anything further off (or malformed) falls back to UTC.
+ */
+export function resolveToday(localDate: string | undefined): Date {
+  const utcToday = getTodayUTC()
+  if (!localDate || !/^\d{4}-\d{2}-\d{2}$/.test(localDate)) return utcToday
+  const day = new Date(`${localDate}T00:00:00Z`)
+  // The round trip rejects dates that roll over, like 2026-02-31.
+  if (Number.isNaN(day.getTime()) || day.toISOString().slice(0, 10) !== localDate) return utcToday
+  return Math.abs(day.getTime() - utcToday.getTime()) <= MS_PER_DAY ? day : utcToday
+}
+
+/**
  * Count consecutive days ending at today or yesterday.
  * One-day grace period: if today has no entry yet, streak counts from yesterday.
  */
-export function calculateStreak(checkInDates: Date[]): number {
+export function calculateStreak(checkInDates: Date[], today: Date = getTodayUTC()): number {
   if (checkInDates.length === 0) return 0
 
   const normalized = checkInDates
     .map(d => new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate())))
     .sort((a, b) => b.getTime() - a.getTime())
 
-  const today     = getTodayUTC()
   const yesterday = new Date(today.getTime() - MS_PER_DAY)
 
   const mostRecent = normalized[0]
@@ -56,8 +69,7 @@ interface CheckInSnapshot {
   sleepHours:  number | null
 }
 
-export function computeWeeklyStats(checkIns: CheckInSnapshot[]): WeeklyStats {
-  const today      = getTodayUTC()
+export function computeWeeklyStats(checkIns: CheckInSnapshot[], today: Date = getTodayUTC()): WeeklyStats {
   const sevenAgo   = new Date(today.getTime() - 7 * MS_PER_DAY)
 
   const recent = checkIns.filter(c => {

@@ -28,6 +28,12 @@ export function dayKey(iso: string): string {
   return iso.slice(0, 10)
 }
 
+/** Today where the person is, not in UTC. Browser only: the server's clock is somewhere else. */
+export function localToday(): string {
+  const now = new Date()
+  return toIso({ y: now.getFullYear(), m: now.getMonth(), d: now.getDate() })
+}
+
 export function daysInMonth(y: number, m: number): number {
   return new Date(Date.UTC(y, m + 1, 0)).getUTCDate()
 }

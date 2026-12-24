@@ -1345,3 +1345,32 @@ html.lenis body { height: auto; }
 .app-gutters > div { z-index: 0 !important; }
 .app-main { position: relative; z-index: 1; }
 @media (max-width: 1239px) { .app-gutters { display: none; } }
+
+/* ── Slider "clear", the privacy promise and page (2026-12-22) ── */
+.slider-clear {
+  background: none; border: none; padding: 4px 6px; cursor: pointer; font: inherit; font-size: 12.5px;
+  color: var(--ink-muted); text-decoration: underline dotted; text-underline-offset: 3px;
+}
+.slider-clear:hover { color: var(--accent); }
+
+.privacy-page { width: 100%; max-width: 760px; margin: 0 auto; padding: 48px 24px 72px; }
+.privacy-back { font-size: 14px; color: var(--ink-muted); text-decoration: none; }
+.privacy-back:hover { color: var(--accent); }
+.privacy-title { font-size: clamp(34px, 5vw, 46px); font-weight: 400; margin: 22px 0 8px; }
+.privacy-intro { font-size: 17px; line-height: 1.6; color: var(--ink-soft); margin: 0 0 28px; }
+.privacy-body { display: flex; flex-direction: column; gap: 26px; }
+.privacy-heading { font-size: 21px; font-weight: 500; margin: 0 0 8px; }
+.privacy-body p { margin: 0 0 10px; font-size: 15px; line-height: 1.65; color: var(--ink-soft); }
+.privacy-body p:last-child { margin-bottom: 0; }
+
+/* Six faces don't fit across a phone: the two happiest were cut off. Two rows of three there. */
+.mood-faces { display: flex; justify-content: space-between; gap: 12px; padding-top: 8px; }
+@media (max-width: 620px) { .mood-faces { display: grid; grid-template-columns: repeat(3, 1fr); justify-items: center; gap: 8px; } }
+
+.insights-privacy { text-align: center; margin: 36px 0 0; font-size: 13px; color: var(--ink-muted); }
+.insights-privacy a, .hero-promise a { color: var(--ink-soft); text-decoration: underline dotted; text-underline-offset: 3px; }
+.insights-privacy a:hover, .hero-promise a:hover { color: var(--accent); }
+.hero-promise { display: flex; align-items: flex-start; gap: 10px; margin: 26px 0 0; max-width: 500px; font-size: 14.5px; line-height: 1.55; color: var(--ink-soft); }
+.hero-promise svg { flex: 0 0 auto; margin-top: 3px; }
+.hero-promise strong { font-weight: 500; color: var(--ink); }
+.privacy-body .privacy-example { font-size: 20px; line-height: 1.4; color: var(--accent); }

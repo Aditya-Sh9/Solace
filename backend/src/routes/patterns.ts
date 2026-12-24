@@ -4,7 +4,8 @@ import { prisma } from '../services/prisma'
 import { predictPatterns, ML_CARD_TIMEOUT_MS } from '../services/ml-client/client'
 import { MlUnavailable, MlTimeout, MlSchemaError } from '../services/ml-client/errors'
 import { patternToCopy, bandPrediction, confidenceToWording } from '../services/ml-client/translate'
-import type { CheckInPayload } from '../services/ml-client/schema'
+import { toMlPayload, predictionDay } from '../services/ml-client/payload'
+import { resolveToday } from '../services/checkin-service'
 
 const router = Router()
 
@@ -25,17 +26,8 @@ router.get('/', requireAuth, async (req, res) => {
     return
   }
 
-  const checkins: CheckInPayload[] = rows.map(r => ({
-    date:             r.date.toISOString().slice(0, 10),
-    sleep_hours:      r.sleepHours,
-    water_glasses:    r.waterGlasses,
-    sunlight_minutes: r.sunlightMinutes,
-    stress_level:     r.stressLevel,
-    symptom_count:    r.symptoms.length,
-    food_group_count:  r.foodGroups.length,
-    mood_score:       r.moodScore,
-    energy_level:     r.energyScore,
-  }))
+  const checkins = rows.map(toMlPayload)
+  const day      = predictionDay(rows[rows.length - 1].date, resolveToday(req.get('x-local-date')))
 
   try {
     const result = await predictPatterns(checkins, ML_CARD_TIMEOUT_MS)
@@ -70,8 +62,11 @@ router.get('/', requireAuth, async (req, res) => {
       })
       .filter((p): p is NonNullable<typeof p> => p !== null)
 
-    const prediction = result.prediction
+    // The model reads the newest check-in and looks one day past it. If that day has already gone by,
+    // the patterns still hold but the prediction doesn't.
+    const prediction = result.prediction && day
       ? {
+          day,
           mood:   bandPrediction(result.prediction.mood),
           energy: bandPrediction(result.prediction.energy),
         }

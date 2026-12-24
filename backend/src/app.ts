@@ -1,7 +1,9 @@
 import express, { type NextFunction, type Request, type Response } from 'express'
 import cors from 'cors'
-import rateLimit from 'express-rate-limit'
 import { env } from './config/env'
+import { requireAuth } from './middleware/auth'
+import { securityHeaders } from './middleware/security-headers'
+import { addressLimiter, userLimiter, writeLimiter } from './middleware/rate-limits'
 import onboardingRouter from './routes/onboarding'
 import profileRouter    from './routes/profile'
 import checkInRouter    from './routes/checkin'
@@ -12,78 +14,35 @@ import journalRouter    from './routes/journal'
 import wellnessRouter   from './routes/wellness'
 
 const app = express()
+app.disable('x-powered-by')
+app.set('trust proxy', env.TRUST_PROXY_HOPS)
 
+app.use(securityHeaders)
 app.use(cors({ origin: env.FRONTEND_URL }))
+
+// Before the limiters: an uptime ping shouldn't use anything up.
+app.get('/health', (_req, res) => {
+  res.json({ status: 'ok', service: 'solace-backend' })
+})
+
+// Every /api route needs a login. Auth runs here, before the limits, so they can count per person.
+app.use('/api', addressLimiter, requireAuth, userLimiter)
+
 // Journal pages are sealed client-side and can be long (the route caps ciphertext at 360k chars),
 // so they get a larger body limit. Parsed here first; the global parser then skips them.
 app.use('/api/journal', express.json({ limit: '400kb' }))
 app.use(express.json({ limit: '100kb' }))
 
-// Global rate limiter: 100 req / 15 min per IP
-const globalLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000,
-  limit: 100,
-  standardHeaders: 'draft-7',
-  legacyHeaders: false,
-  message: { data: null, error: 'Too many requests — please slow down a little.' },
-})
-app.use(globalLimiter)
-
-// Strict limiter for write endpoints that have real cost or abuse risk
-const onboardingLimiter = rateLimit({
-  windowMs: 60 * 60 * 1000,
-  limit: 5,
-  standardHeaders: 'draft-7',
-  legacyHeaders: false,
-  message: { data: null, error: 'Too many requests — please try again later.' },
-})
-
-const checkinLimiter = rateLimit({
-  windowMs: 60 * 60 * 1000,
-  limit: 30,
-  standardHeaders: 'draft-7',
-  legacyHeaders: false,
-  message: { data: null, error: 'Too many requests — please try again later.' },
-})
-
-const journalLimiter = rateLimit({
-  windowMs: 60 * 60 * 1000,
-  limit: 60,
-  standardHeaders: 'draft-7',
-  legacyHeaders: false,
-  message: { data: null, error: 'Too many requests — please try again later.' },
-})
-
-// Wellness: the gentle log saves as chips are tapped (debounced client-side).
-const wellnessLimiter = rateLimit({
-  windowMs: 60 * 60 * 1000,
-  limit: 120,
-  standardHeaders: 'draft-7',
-  legacyHeaders: false,
-  message: { data: null, error: 'Too many requests — please try again later.' },
-})
-
-// 5 insight requests per hour per IP (per-user 6h gate enforced in pipeline)
-const insightLimiter = rateLimit({
-  windowMs: 60 * 60 * 1000,
-  limit: 5,
-  standardHeaders: 'draft-7',
-  legacyHeaders: false,
-  message: { data: null, error: 'Too many requests — please try again later.' },
-})
-
-app.get('/health', (_req, res) => {
-  res.json({ status: 'ok', service: 'solace-backend' })
-})
-
-app.use('/api/onboarding', onboardingLimiter, onboardingRouter)
-app.use('/api/profile',    profileRouter)
-app.use('/api/checkin',    checkinLimiter, checkInRouter)
+app.use('/api/onboarding', writeLimiter(10),  onboardingRouter)
+app.use('/api/profile',    writeLimiter(30),  profileRouter)
+app.use('/api/checkin',    writeLimiter(30),  checkInRouter)
 app.use('/api/dashboard',  dashboardRouter)
-app.use('/api/insights',   insightLimiter, insightsRouter)
-app.use('/api/patterns',  patternsRouter)
-app.use('/api/journal',   journalLimiter, journalRouter)
-app.use('/api/wellness',  wellnessLimiter, wellnessRouter)
+// The 6h cooldown in the pipeline is the real gate; this stops hammering the button.
+app.use('/api/insights',   writeLimiter(10),  insightsRouter)
+app.use('/api/patterns',   patternsRouter)
+app.use('/api/journal',    writeLimiter(60),  journalRouter)
+// The gentle log saves as chips are tapped (debounced client-side).
+app.use('/api/wellness',   writeLimiter(120), wellnessRouter)
 
 // Central error handler — catches all unhandled async errors thrown by routes
 // eslint-disable-next-line @typescript-eslint/no-unused-vars

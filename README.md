@@ -37,8 +37,9 @@ first request after a while can take 30–50 seconds to wake up.
 - **A rule engine** that maps symptom patterns to possible nutrient/lifestyle flags (iron, vitamin D,
   magnesium, B12, vitamin C, sleep debt, dehydration, sedentary behavior, sustained stress), sourced
   from peer-reviewed nutrition research.
-- **Gemini-powered insight cards** that turn those flags into warm, specific, hedged language — never
-  "you have a deficiency," always "there might be a pattern here."
+- **Insight cards** that turn those flags into warm, specific, hedged language — never "you have a
+  deficiency," always "there might be a pattern here." Gemini writes reusable sentences with blanks;
+  the backend fills in your numbers, so no AI company sees what you share.
 - **A personal pattern model** (scikit-learn, trained per-user, stateless) that learns *your* data after
   14+ check-ins and surfaces an honest next-day mood/energy prediction — banded into plain language
   ("steadier," "brighter") rather than raw numbers, and hidden entirely when the model isn't confident.
@@ -94,8 +95,8 @@ Next.js (Vercel)  →  Express + TypeScript API (Render)  →  Supabase Postgres
   comes from your password (or a journal passphrase for Google-only accounts), never leaves the
   browser, and the server stores only ciphertext — it can't read a page even with full DB access.
 - **Gemini models are configuration, not code.** The backend tries a chain of Flash models and falls
-  back to pre-written copy if none answer, logging why.
-- **Tests:** 122 backend (Vitest) + 60 ML service (pytest), plus browser end-to-end checks.
+  back to hand-written copy if none answer, logging why. Tests fail if a request path could reach Gemini.
+- **Tests:** 190 backend (Vitest) + 64 ML service (pytest), plus browser end-to-end checks.
 
 ---
 

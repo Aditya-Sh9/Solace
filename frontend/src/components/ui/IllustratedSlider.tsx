@@ -5,8 +5,11 @@ import { useRef } from 'react';
 
 export interface IllustratedSliderProps {
   label: string;
-  value: number;
+  /** Null = not answered: an empty line and a hollow thumb, so a default never passes for an answer. */
+  value: number | null;
   onChange: (value: number) => void;
+  /** Offered once there is an answer; should set `value` back to null. */
+  onClear?: () => void;
   min?: number;
   max?: number;
   icon?: ReactNode;
@@ -35,9 +38,13 @@ export default function IllustratedSlider({
   color,
   unit = '',
   valueText,
+  onClear,
 }: IllustratedSliderProps) {
   const trackRef = useRef<HTMLDivElement>(null);
-  const rawPct = ((value - min) / (max - min)) * 100
+  const isSet = value !== null;
+  // Where the hollow thumb waits, and where the first arrow key lands.
+  const position = value ?? Math.round((min + max) / 2);
+  const rawPct = ((position - min) / (max - min)) * 100
   const pct = Number.isFinite(rawPct) ? Math.max(0, Math.min(100, rawPct)) : 0;
 
   // Pointer events (not mouse events) so a finger can drag too; capture keeps the drag
@@ -63,7 +70,7 @@ export default function IllustratedSlider({
     const step = KEY_STEPS[e.key];
     if (!step) return;
     e.preventDefault();
-    onChange(Math.max(min, Math.min(max, step(value, min, max))));
+    onChange(Math.max(min, Math.min(max, isSet ? step(position, min, max) : position)));
   };
 
   return (
@@ -73,8 +80,15 @@ export default function IllustratedSlider({
           {icon}
           <span style={{ fontSize: 15, fontWeight: 500 }}>{label}</span>
         </div>
-        <div className="hand" style={{ fontSize: 22, color: 'var(--accent)' }}>
-          {value}{unit}
+        <div style={{ display: 'flex', alignItems: 'baseline', gap: 12 }}>
+          {isSet && onClear && (
+            <button type="button" className="slider-clear" onClick={onClear} aria-label={`Clear ${label.toLowerCase()}`}>
+              clear
+            </button>
+          )}
+          <div className="hand" style={{ fontSize: isSet ? 22 : 18, color: isSet ? 'var(--accent)' : 'var(--ink-muted)' }}>
+            {isSet ? `${value}${unit}` : 'not logged'}
+          </div>
         </div>
       </div>
       <div
@@ -84,8 +98,8 @@ export default function IllustratedSlider({
         aria-label={label}
         aria-valuemin={min}
         aria-valuemax={max}
-        aria-valuenow={value}
-        aria-valuetext={valueText ?? `${value}${unit}`}
+        aria-valuenow={position}
+        aria-valuetext={isSet ? valueText ?? `${value}${unit}` : 'not logged'}
         onPointerDown={onDown}
         onPointerMove={onMove}
         onKeyDown={onKey}
@@ -96,7 +110,7 @@ export default function IllustratedSlider({
           <path d="M 4 7 Q 50 4 100 7 T 200 7 T 300 7 T 396 7"
             stroke="var(--ink-faint)" strokeWidth="1.4" fill="none" strokeLinecap="round" />
         </svg>
-        {pct > 0 && (
+        {isSet && pct > 0 && (
           <svg width={`${pct}%`} height="14" viewBox={`0 0 ${pct * 4} 14`}
             preserveAspectRatio="none"
             style={{ position: 'absolute', top: 4, left: 0, pointerEvents: 'none', overflow: 'visible' }}>
@@ -107,9 +121,10 @@ export default function IllustratedSlider({
         <div style={{
           position: 'absolute', top: '50%', left: `calc(${pct}% - 9px)`,
           width: 18, height: 18, transform: 'translateY(-50%)',
-          background: color || 'var(--accent)',
+          background: isSet ? color || 'var(--accent)' : 'var(--paper)',
+          border: isSet ? 'none' : '1.5px dashed var(--ink-muted)',
           borderRadius: '60% 50% 55% 65% / 55% 60% 50% 65%',
-          boxShadow: '0 2px 6px -1px rgba(0,0,0,0.18)', pointerEvents: 'none',
+          boxShadow: isSet ? '0 2px 6px -1px rgba(0,0,0,0.18)' : 'none', pointerEvents: 'none',
           transition: 'left 220ms cubic-bezier(.34,1.4,.64,1)',
         }} />
       </div>

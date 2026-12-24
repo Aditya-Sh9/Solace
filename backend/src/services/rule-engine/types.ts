@@ -29,12 +29,13 @@ export interface ProfileSnapshot {
 
 export interface Flag {
   id:         FlagId
-  evidence:   string[] // human-readable evidence lines (not surfaced to user, used in Gemini prompt)
+  evidence:   string[] // what fired it, for the two-signs gate; never leaves the backend
+  facts:      Record<string, string> // fills the blanks in a phrasing (phrases/topics.ts lists them)
   confidence: number   // 0–1
 }
 
 export interface RuleEngineResult {
   flags:    Flag[]
   profile:  ProfileSnapshot
-  summary:  string // one-line human summary for Gemini prompt context
+  summary:  string // one-line summary, internal
 }

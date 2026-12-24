@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { useAuth } from '@/src/hooks/use-auth'
 import { useInkEntrance } from '@/src/hooks/use-ink-entrance'
@@ -19,15 +19,20 @@ import NotesField      from './NotesField'
 import SaveSuccess     from './SaveSuccess'
 import { SYMPTOM_OPTIONS, FOOD_GROUP_OPTIONS } from '@/src/constants/checkin'
 import { saveCheckIn, getTodayCheckIn } from '@/src/lib/api/checkin'
+import DashboardError from '@/src/components/dashboard/DashboardError'
+import { localToday, parseIso, MONTHS_SHORT } from '@/src/lib/format/calendar-dates'
 import type { CheckInFormData } from '@/src/types/checkin'
 
-const DEFAULT_FORM: CheckInFormData = {
-  moodScore:       3,
-  energyScore:     3,
-  sleepHours:      7,
-  waterGlasses:    4,
-  sunlightMinutes: 30,
-  stressLevel:     2,
+// Deviation from screens-checkin.jsx (2026-12-22): the sliders start empty instead of on a number.
+// A pre-filled "7h, 4 glasses" was saved as a real answer by anyone who didn't touch it, and the
+// insights then read a pattern into days nobody had described.
+const EMPTY_FORM: CheckInFormData = {
+  moodScore:       null,
+  energyScore:     null,
+  sleepHours:      null,
+  waterGlasses:    null,
+  sunlightMinutes: null,
+  stressLevel:     null,
   symptoms:        [],
   foodGroups:      [],
   notes:           '',
@@ -37,51 +42,77 @@ export default function CheckInPage() {
   const router = useRouter()
   const { loading: authLoading } = useAuth()
   const hasFetched = useRef(false)
-  const [form,    setForm]    = useState<CheckInFormData>(DEFAULT_FORM)
+  const [form,    setForm]    = useState<CheckInFormData>(EMPTY_FORM)
   const [initialLoading, setInitialLoading] = useState(true)
   const [loading, setLoading] = useState(false)
   const [error,   setError]   = useState<string | null>(null)
   const [success, setSuccess] = useState(false)
   const [isEdit,  setIsEdit]  = useState(false)
+  const [loadFailed, setLoadFailed] = useState(false)
+  const [isTouched,  setIsTouched]  = useState(false)
+  // Pinned when the entry loads: past midnight, this page is still about the day it was opened on.
+  const [day, setDay] = useState('')
+
+  const loadToday = useCallback(async () => {
+    setInitialLoading(true)
+    setLoadFailed(false)
+    const { data, error: fetchError } = await getTodayCheckIn()
+    setDay(localToday())
+    setInitialLoading(false)
+    // Never show an empty form here: today may already have an entry, and saving would replace it.
+    if (fetchError) { setLoadFailed(true); return }
+    if (!data) return
+    setIsEdit(true)
+    setForm({
+      moodScore:       data.moodScore,
+      energyScore:     data.energyScore,
+      sleepHours:      data.sleepHours,
+      waterGlasses:    data.waterGlasses,
+      sunlightMinutes: data.sunlightMinutes,
+      stressLevel:     data.stressLevel,
+      symptoms:        data.symptoms   ?? [],
+      foodGroups:      data.foodGroups ?? [],
+      notes:           data.notes      ?? '',
+    })
+  }, [])
 
   useEffect(() => {
     if (authLoading) return
     if (hasFetched.current) return
     hasFetched.current = true
 
-    getTodayCheckIn().then(({ data, error: fetchError }) => {
-      setInitialLoading(false)
-      if (fetchError) { setError(fetchError); return }
-      if (!data) return
-      setIsEdit(true)
-      setForm({
-        moodScore:       data.moodScore   ?? DEFAULT_FORM.moodScore,
-        energyScore:     data.energyScore ?? DEFAULT_FORM.energyScore,
-        sleepHours:      data.sleepHours      ?? DEFAULT_FORM.sleepHours,
-        waterGlasses:    data.waterGlasses    ?? DEFAULT_FORM.waterGlasses,
-        sunlightMinutes: data.sunlightMinutes ?? DEFAULT_FORM.sunlightMinutes,
-        stressLevel:     data.stressLevel     ?? DEFAULT_FORM.stressLevel,
-        symptoms:        data.symptoms        ?? [],
-        foodGroups:      data.foodGroups      ?? [],
-        notes:           data.notes           ?? '',
-      })
-    })
-  }, [authLoading])
+    loadToday()
+  }, [authLoading, loadToday])
 
-  const patch = (updates: Partial<CheckInFormData>) =>
+  const patch = (updates: Partial<CheckInFormData>) => {
+    setIsTouched(true)
     setForm(prev => ({ ...prev, ...updates }))
+  }
 
-  const handleSubmit = async () => {
+  const save = async (): Promise<boolean> => {
+    if (form.moodScore === null || form.energyScore === null) {
+      setError(form.moodScore === null
+        ? 'Pick the face that feels closest first. The rest can stay blank.'
+        : 'Give energy a rough guess too. Everything else can stay blank.')
+      return false
+    }
     setLoading(true)
     setError(null)
-    const { error } = await saveCheckIn(form)
+    const { error: saveError } = await saveCheckIn(form, day)
     setLoading(false)
-    if (error) { setError(error); return }
-    setSuccess(true)
+    if (saveError) { setError(saveError); return false }
+    return true
+  }
+
+  const handleSubmit = async () => { if (await save()) setSuccess(true) }
+
+  // Leaves only once it's kept. With nothing changed there is nothing to keep.
+  const handleSaveAndClose = async () => {
+    if (!isTouched || await save()) router.push('/dashboard')
   }
 
   const pageRef = useRef<HTMLDivElement>(null)
-  useInkEntrance(pageRef, !initialLoading && !success)
+  useInkEntrance(pageRef, !initialLoading && !loadFailed && !success)
 
   if (success) return <SaveSuccess />
 
@@ -93,9 +124,10 @@ export default function CheckInPage() {
     )
   }
 
-  const _now = new Date()
-  const _months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec']
-  const shortDate = `${_months[_now.getMonth()]} ${_now.getDate()}`
+  if (loadFailed) return <DashboardError onRetry={loadToday} />
+
+  const { m, d } = parseIso(day)
+  const shortDate = `${MONTHS_SHORT[m]} ${d}`
 
   return (
     // data-enter wrappers stagger in once the form mounts (GSAP, use-ink-entrance)
@@ -139,13 +171,16 @@ export default function CheckInPage() {
       {/* Sliders — grouped in one InkCard (wrapped: InkCard root has its own transform transition) */}
       <div data-enter>
       <InkCard hand handIntensity={2.4} style={{ padding: 28 }}>
-        <div className="eyebrow" style={{ marginBottom: 18 }}>The little things</div>
+        <div className="eyebrow" style={{ marginBottom: 4 }}>The little things</div>
+        <p style={{ fontSize: 14, color: 'var(--ink-muted)', margin: '0 0 18px', lineHeight: 1.55 }}>
+          Energy, and whatever else you remember. Anything you leave alone stays blank.
+        </p>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 22 }}>
-          <EnergyRow      value={form.energyScore}          onChange={v => patch({ energyScore: v })} />
-          <SleepRow       value={form.sleepHours    ?? 0}   onChange={v => patch({ sleepHours: v })} />
-          <WaterRow       value={form.waterGlasses  ?? 0}   onChange={v => patch({ waterGlasses: v })} />
-          <SunlightRow    value={form.sunlightMinutes ?? 0} onChange={v => patch({ sunlightMinutes: v })} />
-          <StressRow      value={form.stressLevel   ?? 1}   onChange={v => patch({ stressLevel: v })} />
+          <EnergyRow      value={form.energyScore}     onChange={v => patch({ energyScore: v })}     onClear={() => patch({ energyScore: null })} />
+          <SleepRow       value={form.sleepHours}      onChange={v => patch({ sleepHours: v })}      onClear={() => patch({ sleepHours: null })} />
+          <WaterRow       value={form.waterGlasses}    onChange={v => patch({ waterGlasses: v })}    onClear={() => patch({ waterGlasses: null })} />
+          <SunlightRow    value={form.sunlightMinutes} onChange={v => patch({ sunlightMinutes: v })} onClear={() => patch({ sunlightMinutes: null })} />
+          <StressRow      value={form.stressLevel}     onChange={v => patch({ stressLevel: v })}     onClear={() => patch({ stressLevel: null })} />
         </div>
       </InkCard>
       </div>
@@ -175,7 +210,7 @@ export default function CheckInPage() {
 
       {/* Submit */}
       <div data-enter style={{ display: 'flex', justifyContent: 'flex-end', gap: 12, paddingBottom: 32 }}>
-        <InkButton variant="ghost" onClick={() => router.push('/dashboard')}>Save & close</InkButton>
+        <InkButton variant="ghost" onClick={handleSaveAndClose} disabled={loading}>Save & close</InkButton>
         <InkButton
           variant="primary"
           icon={<Icon.Check size={16} />}

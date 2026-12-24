@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { useRouter } from 'next/navigation'
 import { refreshInsights } from '@/src/lib/api/insights'
 import { useAuth } from '@/src/hooks/use-auth'
 import { canSeeAiStatus, readAiStatus, writeAiStatus, type AiStatus } from '@/src/lib/dev/ai-status'
@@ -17,8 +18,9 @@ interface RefreshButtonProps {
 export default function RefreshButton({ onRefreshed, compact = false, onMessage }: RefreshButtonProps) {
   const [loading, setLoading] = useState(false)
   const [errorMsg, setErrorMsg] = useState<string | null>(null)
+  const router = useRouter()
 
-  // Demo account only: was the last refresh written by Gemini or by the prepared fallback copy?
+  // Demo account only: was the last refresh worded by a Gemini phrasing or by a starter one?
   const { user } = useAuth()
   const showAiStatus = canSeeAiStatus(user?.email)
   // Lazy init: this only mounts after the page's data has loaded (never during SSR), and the line
@@ -42,6 +44,7 @@ export default function RefreshButton({ onRefreshed, compact = false, onMessage 
       else setErrorMsg(error)
       return
     }
+    if (data?.next === 'onboarding') { router.push('/onboarding'); return }
     if (data) {
       if (showAiStatus) {
         const next: AiStatus = { source: data.generated, at: Date.now() }
