@@ -96,7 +96,8 @@ Next.js (Vercel)  →  Express + TypeScript API (Render)  →  Supabase Postgres
   browser, and the server stores only ciphertext — it can't read a page even with full DB access.
 - **Gemini models are configuration, not code.** The backend tries a chain of Flash models and falls
   back to hand-written copy if none answer, logging why. Tests fail if a request path could reach Gemini.
-- **Tests:** 190 backend (Vitest) + 64 ML service (pytest), plus browser end-to-end checks.
+- **820 unit tests:** 495 backend and 212 frontend (Vitest), 113 ML service (pytest). What they cover, how to run them and
+  the bugs they found: [UNIT_TESTS.md](UNIT_TESTS.md).
 
 ---
 
