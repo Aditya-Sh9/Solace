@@ -1,6 +1,8 @@
 from __future__ import annotations
+
+from datetime import date as calendar_date
 from typing import Literal, Optional
-from pydantic import BaseModel
+from pydantic import BaseModel, field_validator
 
 
 class CheckInPayload(BaseModel):
@@ -13,6 +15,14 @@ class CheckInPayload(BaseModel):
     food_group_count: Optional[int] = None
     mood_score: Optional[float] = None    # 1–6; target variable
     energy_level: Optional[float] = None  # 1–6; target variable
+
+    # Dates are compared as text to find the newest day, so exactly one spelling of each is allowed.
+    @field_validator("date")
+    @classmethod
+    def _is_iso_day(cls, value: str) -> str:
+        if calendar_date.fromisoformat(value).isoformat() != value:
+            raise ValueError("date must be YYYY-MM-DD")
+        return value
 
 
 class PredictRequest(BaseModel):

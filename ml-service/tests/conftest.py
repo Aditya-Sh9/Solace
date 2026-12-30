@@ -6,6 +6,9 @@ import sys
 # Make ml-service/ root importable so 'from app.X import ...' works
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
+# Set before app.config loads: load_dotenv never replaces it, so the real key stays out of the tests.
+os.environ["ML_API_KEY"] = "test-ml-key"
+
 from datetime import date, timedelta
 
 from app.schemas import CheckInPayload
