@@ -28,14 +28,22 @@ export async function proxy(request: NextRequest) {
   const isProtected = APP_ROUTES.some(r => pathname.startsWith(r))
   const isAuthRoute  = pathname.startsWith('/login')    || pathname.startsWith('/signup')
 
+  // A redirect is a new response, so it has to be given any cookie Supabase just renewed. Without that the
+  // browser keeps a refresh token that no longer works, and the person is signed out soon after.
+  const redirectTo = (path: string) => {
+    const redirect = NextResponse.redirect(new URL(path, request.url))
+    supabaseResponse.cookies.getAll().forEach(cookie => redirect.cookies.set(cookie))
+    return redirect
+  }
+
   if (!user && isProtected) {
-    return NextResponse.redirect(new URL('/login', request.url))
+    return redirectTo('/login')
   }
   // Signed-in → the onboarding gate, not /dashboard: LoginForm's router.refresh() re-requests
   // /login and races its push('/onboarding'); sending both to the gate (which forwards onboarded
   // people to /dashboard) means a new user can't skip onboarding whichever lands last.
   if (user && isAuthRoute) {
-    return NextResponse.redirect(new URL('/onboarding', request.url))
+    return redirectTo('/onboarding')
   }
 
   return supabaseResponse

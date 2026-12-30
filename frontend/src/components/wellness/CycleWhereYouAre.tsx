@@ -9,7 +9,7 @@ import { useState } from 'react'
 import { InkCard, InkButton, Icon } from '@/src/components/ui'
 import CycleWheel from './CycleWheel'
 import CycleSetup from './CycleSetup'
-import { PHASE_BY_ID, type PhaseId } from '@/src/lib/wellness/phases'
+import { untilCopy, type PhaseId } from '@/src/lib/wellness/phases'
 import type { CycleOverview, CycleSettings } from '@/src/types/wellness'
 
 interface CycleWhereYouAreProps {
@@ -19,14 +19,6 @@ interface CycleWhereYouAreProps {
   onSaveSettings: (s: CycleSettings) => Promise<string | null>
   onStarted:     () => Promise<string | null>
   onStop:        () => Promise<string | null>
-}
-
-// The period is named plainly ("your next period", not "your menstrual days") — euphemisms
-// read as something that can't be talked about (user feedback, 2026-10-22).
-function untilCopy(days: number, next: PhaseId): string {
-  const what = next === 'MENSTRUAL' ? 'your next period' : `your ${PHASE_BY_ID[next].name.toLowerCase()} days`
-  if (days <= 1) return `${what[0].toUpperCase()}${what.slice(1)} ${next === 'MENSTRUAL' ? 'is' : 'are'} probably close — maybe tomorrow.`
-  return `About ${days} days until ${what}, give or take.`
 }
 
 export default function CycleWhereYouAre({ overview, selected, onSelect, onSaveSettings, onStarted, onStop }: CycleWhereYouAreProps) {

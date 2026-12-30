@@ -87,5 +87,6 @@ export function docToText(doc: JSONContent): string {
 
 export function payloadPreview(doc: JSONContent, max = 60): string {
   const firstLine = docToText(doc).split('\n').find(l => l.trim()) ?? ''
-  return firstLine.length > max ? `${firstLine.slice(0, max - 1).trimEnd()}…` : firstLine
+  const letters = [...firstLine] // whole characters: slicing the string can cut an emoji in half
+  return letters.length > max ? `${letters.slice(0, max - 1).join('').trimEnd()}…` : firstLine
 }

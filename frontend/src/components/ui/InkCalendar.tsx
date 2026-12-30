@@ -8,7 +8,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { Icon } from './Icons'
 import {
-  addDays, addMonths, clampIso, daysInMonth, formatSpoken, MONTHS_LONG, parseIso, toIso, weekdayOf, localToday,
+  addDays, addMonths, clampIso, daysInMonth, formatSpoken, MONTHS_LONG, parseIso, toIso, weekdayOf, weeksOf, localToday,
 } from '@/src/lib/format/calendar-dates'
 
 const WEEKDAYS = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'] as const
@@ -28,18 +28,6 @@ export interface InkCalendarProps {
   openOn?:   string
   /** Move keyboard focus onto the grid when it mounts (the popover case). */
   autoFocus?: boolean
-}
-
-function weeksOf(focus: string): (string | null)[][] {
-  const { y, m } = parseIso(focus)
-  const first = toIso({ y, m, d: 1 })
-  const lead = weekdayOf(first)
-  const cells: (string | null)[] = Array.from({ length: lead }, () => null)
-  for (let d = 1; d <= daysInMonth(y, m); d++) cells.push(toIso({ y, m, d }))
-  while (cells.length % 7 !== 0) cells.push(null)
-  const weeks: (string | null)[][] = []
-  for (let i = 0; i < cells.length; i += 7) weeks.push(cells.slice(i, i + 7))
-  return weeks
 }
 
 export default function InkCalendar({ value, onChange, min, max, today, marked, openOn, autoFocus = false }: InkCalendarProps) {

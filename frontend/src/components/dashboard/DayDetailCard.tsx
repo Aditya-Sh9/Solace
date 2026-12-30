@@ -9,22 +9,12 @@ import { InkCard, MoodFace, type MoodFaceProps } from '@/src/components/ui'
 import { MOOD_LABELS, STRESS_LABELS } from '@/src/constants/checkin'
 import { PHASES } from '@/src/lib/wellness/phases'
 import { formatDayLong } from '@/src/lib/format/calendar-dates'
+import { hoursWord, sunWord } from '@/src/lib/format/measures'
 import type { CheckInRecord } from '@/src/types/checkin'
 
 interface DayDetailCardProps {
   record:   CheckInRecord
   onClose?: () => void
-}
-
-function hoursWord(h: number): string {
-  return `${Number.isInteger(h) ? h : h.toFixed(1)} h`
-}
-
-function sunWord(min: number): string {
-  if (min < 60) return `${min} min`
-  const h = Math.floor(min / 60)
-  const rest = min % 60
-  return rest === 0 ? `${h} h` : `${h} h ${rest} min`
 }
 
 export default function DayDetailCard({ record, onClose }: DayDetailCardProps) {

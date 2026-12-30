@@ -10,17 +10,12 @@ import { useEffect, useMemo, useState } from 'react'
 import { InkButton } from '@/src/components/ui'
 import { getSymptomHistory } from '@/src/lib/api/wellness'
 import { PHASE_BY_ID, PHASES, type PhaseId } from '@/src/lib/wellness/phases'
+import { dayList, symptomRows } from '@/src/lib/wellness/symptom-rows'
 import type { SymptomLogEntry } from '@/src/types/wellness'
 
 const DAYS = 35
-const MAX_ROWS = 5
 const PHONE_DAYS = 14
 const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec']
-
-function dayList(today: string): string[] {
-  const end = Date.parse(`${today}T00:00:00Z`)
-  return Array.from({ length: DAYS }, (_, i) => new Date(end - (DAYS - 1 - i) * 86_400_000).toISOString().slice(0, 10))
-}
 
 function shortDate(iso: string): string {
   const d = new Date(`${iso}T00:00:00Z`)
@@ -48,29 +43,10 @@ export default function SymptomHistory({ today, version }: SymptomHistoryProps) 
     return () => { cancelled = true }
   }, [version, attempt])
 
-  const days = useMemo(() => dayList(today), [today])
+  const days = useMemo(() => dayList(today, DAYS), [today])
   const byDate = useMemo(() => new Map((entries ?? []).map(e => [e.date, e])), [entries])
 
-  const rows = useMemo(() => {
-    const counts = new Map<string, { n: number; phases: Partial<Record<PhaseId, number>> }>()
-    for (const e of entries ?? []) {
-      for (const s of e.symptoms) {
-        const c = counts.get(s) ?? { n: 0, phases: {} }
-        c.n++
-        if (e.phase) c.phases[e.phase] = (c.phases[e.phase] ?? 0) + 1
-        counts.set(s, c)
-      }
-    }
-    return [...counts.entries()]
-      .sort((a, b) => b[1].n - a[1].n)
-      .slice(0, MAX_ROWS)
-      .map(([symptom, c]) => {
-        const top = (Object.entries(c.phases) as [PhaseId, number][]).sort((a, b) => b[1] - a[1])[0]
-        // Only call it "mostly" when that phase holds at least half of the days.
-        const mostly = top && c.n >= 2 && top[1] / c.n >= 0.5 ? top[0] : null
-        return { symptom, n: c.n, mostly }
-      })
-  }, [entries])
+  const rows = useMemo(() => symptomRows(entries ?? []), [entries])
 
   if (isError) {
     return (

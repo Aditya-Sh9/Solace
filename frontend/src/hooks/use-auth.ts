@@ -3,8 +3,7 @@
 import { useState, useEffect, useCallback } from 'react'
 import type { User, Session } from '@supabase/supabase-js'
 import { createClient } from '@/src/lib/supabase/client'
-import { getJournalSalt } from '@/src/lib/api/journal'
-import { deriveKey, cacheKey, clearCachedKey } from '@/src/lib/journal-crypto'
+import { prepareJournalKey, forgetJournalKey } from '@/src/lib/auth/journal-key'
 import { OAUTH_INTENT_COOKIE, type OAuthIntent } from '@/src/lib/auth/oauth-intent'
 
 export interface UseAuthReturn {
@@ -21,30 +20,6 @@ export interface UseAuthReturn {
 // those users set a separate journal passphrase instead (security-rules.md). This is the switch.
 export function hasPasswordIdentity(user: User): boolean {
   return user.identities?.some(i => i.provider === 'email') ?? false
-}
-
-// The salt comes from the backend, which can take most of a minute to wake up. Signing in waits this
-// long for it, then carries on; the key still lands in the background if the answer comes later.
-const KEY_WAIT_MS = 2500
-
-// Bumped by every sign-in and sign-out, so a late key is never cached for someone who has left.
-let authTurn = 0
-
-/** Best-effort: without a cached key the journal simply asks for the password. Never blocks or throws. */
-async function prepareJournalKey(password: string): Promise<void> {
-  const turn = ++authTurn
-  const derive = async () => {
-    const { data } = await getJournalSalt()
-    // A journal pinned to a passphrase must never get a password-derived key cached —
-    // pages written with it would then never open with the passphrase.
-    if (!data || data.keyKind === 'PASSPHRASE') return
-    const key = await deriveKey(password, data.salt)
-    if (turn === authTurn) await cacheKey(key)
-  }
-  await Promise.race([
-    derive().catch(() => { /* the journal's unlock prompt covers it */ }),
-    new Promise(resolve => setTimeout(resolve, KEY_WAIT_MS)),
-  ])
 }
 
 export function useAuth(): UseAuthReturn {
@@ -114,9 +89,9 @@ export function useAuth(): UseAuthReturn {
   }, [])
 
   const signOut = useCallback(async () => {
-    authTurn++
+    // First, so the key is gone even if Supabase can't be reached.
+    forgetJournalKey()
     await createClient().auth.signOut()
-    clearCachedKey()
   }, [])
 
   return { user, session, loading, signIn, signUp, signInWithGoogle, signOut }

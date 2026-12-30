@@ -18,6 +18,7 @@ import { useCycleAccess } from '@/src/hooks/use-cycle-access'
 import CyclePatternNote from '@/src/components/wellness/CyclePatternNote'
 import { PHASES } from '@/src/lib/wellness/phases'
 import { dayKey, formatSpoken } from '@/src/lib/format/calendar-dates'
+import { toGraphPoints, trendCopy, type RangeId } from '@/src/lib/format/graph-points'
 import type { CheckInRecord } from '@/src/types/checkin'
 
 interface MoodHistoryGraphProps {
@@ -29,63 +30,14 @@ interface MoodHistoryGraphProps {
   detail?: ReactNode                  // the open day's card, drawn right under the graph
 }
 
-interface GraphPoint {
-  date:        string
-  moodScore:   number
-  energyScore: number
-  cyclePhase?: string | null   // daily points only; averaged buckets have none
-}
-
 const RANGES = [
   { id: 'week',    label: 'Week',      days: 7 },
   { id: 'month',   label: 'Month',     days: 30 },
   { id: '3months', label: '3 Months',  days: 90 },
   { id: 'all',     label: 'All time',  days: 365 },
-] as const
-type RangeId = (typeof RANGES)[number]['id']
+] as const satisfies readonly { id: RangeId; label: string; days: number }[]
 
 const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec']
-
-function trendCopy(moodData: number[]): string {
-  if (moodData.length < 3) return 'Your first few days — patterns will start to show.'
-  const avg = moodData.reduce((a, b) => a + b, 0) / moodData.length
-  const last = moodData.slice(-3).reduce((a, b) => a + b, 0) / 3
-  if (last > avg + 0.5) return 'Things have been lifting a little lately. Worth noticing.'
-  if (last < avg - 0.5) return 'A heavier patch recently. It will not stay this way.'
-  return 'Mostly steady. A little up and down — that is normal.'
-}
-
-// Beyond ~45 daily points a hand-drawn line gets too cramped to read (and the axis
-// labels overlap). Wider ranges are shown as weekly (3 months) or monthly (all time)
-// averages instead — still an honest picture of the trend, just at a readable zoom level.
-function daysSinceEpoch(d: Date): number {
-  return Math.floor(d.getTime() / 86_400_000)
-}
-
-function aggregate(records: CheckInRecord[], keyFn: (d: Date) => string): GraphPoint[] {
-  const buckets = new Map<string, CheckInRecord[]>()
-  for (const r of records) {
-    const key = keyFn(new Date(r.date))
-    const bucket = buckets.get(key)
-    if (bucket) bucket.push(r)
-    else buckets.set(key, [r])
-  }
-  return Array.from(buckets.values()).map(group => ({
-    date:        group[group.length - 1].date, // most recent day in the bucket labels it
-    moodScore:   group.reduce((a, r) => a + r.moodScore, 0) / group.length,
-    energyScore: group.reduce((a, r) => a + r.energyScore, 0) / group.length,
-  }))
-}
-
-function toGraphPoints(ascending: CheckInRecord[], rangeId: RangeId): GraphPoint[] {
-  if (ascending.length <= 45 || rangeId === 'week' || rangeId === 'month') {
-    return ascending.map(r => ({ date: r.date, moodScore: r.moodScore, energyScore: r.energyScore, cyclePhase: r.cyclePhase ?? null }))
-  }
-  if (rangeId === '3months') {
-    return aggregate(ascending, d => String(Math.floor(daysSinceEpoch(d) / 7)))
-  }
-  return aggregate(ascending, d => `${d.getUTCFullYear()}-${d.getUTCMonth()}`)
-}
 
 export default function MoodHistoryGraph({ history, full = null, requestFull, selectedDay = null, onSelectDay, detail }: MoodHistoryGraphProps) {
   const [range, setRange]       = useState<RangeId>('month')

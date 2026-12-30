@@ -70,3 +70,11 @@ export const PHASE_BY_ID: Record<PhaseId, PhaseContent> =
 export function dayRangeLabel(startDay: number, endDay: number): string {
   return startDay === endDay ? `day ${startDay}` : `days ${startDay} – ${endDay}`
 }
+
+// The period is named plainly ("your next period", not "your menstrual days") — euphemisms
+// read as something that can't be talked about (user feedback, 2026-10-22).
+export function untilCopy(days: number, next: PhaseId): string {
+  const what = next === 'MENSTRUAL' ? 'your next period' : `your ${PHASE_BY_ID[next].name.toLowerCase()} days`
+  if (days <= 1) return `${what[0].toUpperCase()}${what.slice(1)} ${next === 'MENSTRUAL' ? 'is' : 'are'} probably close — maybe tomorrow.`
+  return `About ${days} days until ${what}, give or take.`
+}

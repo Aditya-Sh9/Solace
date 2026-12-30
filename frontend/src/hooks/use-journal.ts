@@ -10,22 +10,13 @@ import { useAuth, hasPasswordIdentity } from '@/src/hooks/use-auth'
 import { createClient } from '@/src/lib/supabase/client'
 import { getJournalSalt, getJournalEntries, createJournalEntry, updateJournalEntry, deleteJournalEntry, setJournalKeyKind } from '@/src/lib/api/journal'
 import { deriveKey, encryptText, decryptText, cacheKey, getCachedKey, clearCachedKey } from '@/src/lib/journal-crypto'
-import { encodePayload, decodePayload, payloadPreview, payloadBytes, PAYLOAD_MAX_BYTES, type JournalPayload } from '@/src/lib/journal-payload'
-import { entryISODate } from '@/src/lib/format/journal-date'
+import { encodePayload, payloadBytes, PAYLOAD_MAX_BYTES, type JournalPayload } from '@/src/lib/journal-payload'
+import { decryptRecord, sortNewestFirst, type JournalPage } from '@/src/lib/journal-page'
 import type { JournalEntryRecord, JournalKeyKind } from '@/src/types/journal'
 
 const PAGE_SIZE = 30
-const EDITED_AFTER_MS = 60_000
 
-export interface JournalPage extends JournalPayload {
-  id:         string
-  date:       string   // YYYY-MM-DD
-  preview:    string
-  edited:     boolean
-  createdAt:  string
-  updatedAt:  string
-  unreadable: boolean  // locked under a different key — shown, never dropped
-}
+export type { JournalPage }
 
 // checking → (locked | needs-passphrase | ready | error)
 export type JournalStatus = 'checking' | 'locked' | 'needs-passphrase' | 'ready' | 'error'
@@ -33,28 +24,6 @@ export type JournalStatus = 'checking' | 'locked' | 'needs-passphrase' | 'ready'
 const WRONG_SECRET = "That doesn't seem to open it — try once more?"
 const SOFT_FAIL    = 'Something got in the way — not your fault. Try again in a moment?'
 const TOO_LONG     = 'This page has grown longer than one page can hold. Maybe carry on in a new page?'
-
-async function decryptRecord(key: CryptoKey, r: JournalEntryRecord): Promise<JournalPage> {
-  const base = {
-    id:        r.id,
-    date:      entryISODate(r.date),
-    createdAt: r.createdAt,
-    updatedAt: r.updatedAt,
-    edited:    new Date(r.updatedAt).getTime() - new Date(r.createdAt).getTime() > EDITED_AFTER_MS,
-  }
-  try {
-    const payload = decodePayload(await decryptText(key, r.ciphertext, r.iv))
-    return { ...base, ...payload, preview: payloadPreview(payload.doc), unreadable: false }
-  } catch {
-    return { ...base, mood: null, doc: { type: 'doc' }, preview: '', unreadable: true }
-  }
-}
-
-// Newest first by when the page was begun — matches the server's createdAt/id ordering.
-function sortNewestFirst(pages: JournalPage[]): JournalPage[] {
-  return [...pages].sort((a, b) =>
-    a.createdAt < b.createdAt ? 1 : a.createdAt > b.createdAt ? -1 : a.id < b.id ? 1 : -1)
-}
 
 export function useJournal() {
   const { user, loading: authLoading } = useAuth()

@@ -82,3 +82,16 @@ export function formatSpoken(iso: string): string {
   const { y, m, d } = parseIso(iso)
   return `${d} ${MONTHS_LONG[m]} ${y}`
 }
+
+/** The month around `focus` as Sunday-first weeks; days outside the month are null. */
+export function weeksOf(focus: string): (string | null)[][] {
+  const { y, m } = parseIso(focus)
+  const first = toIso({ y, m, d: 1 })
+  const lead = weekdayOf(first)
+  const cells: (string | null)[] = Array.from({ length: lead }, () => null)
+  for (let d = 1; d <= daysInMonth(y, m); d++) cells.push(toIso({ y, m, d }))
+  while (cells.length % 7 !== 0) cells.push(null)
+  const weeks: (string | null)[][] = []
+  for (let i = 0; i < cells.length; i += 7) weeks.push(cells.slice(i, i + 7))
+  return weeks
+}
