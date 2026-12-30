@@ -23,13 +23,18 @@ router.get('/salt', requireAuth, async (req, res) => {
     return
   }
 
-  const salt = randomBytes(16).toString('base64')
-  const updated = await prisma.user.update({
-    where: { id: userId },
-    data:  { journalSalt: salt },
+  // Write-once, then read back what is really stored. Signing in and opening the journal can both ask at
+  // the same moment, and a page locked with a salt that got replaced could never be opened again.
+  await prisma.user.updateMany({
+    where: { id: userId, journalSalt: null },
+    data:  { journalSalt: randomBytes(16).toString('base64') },
+  })
+  const saved = await prisma.user.findUniqueOrThrow({
+    where:  { id: userId },
+    select: { journalSalt: true, journalKeyKind: true },
   })
 
-  res.json({ data: { salt: updated.journalSalt, keyKind: updated.journalKeyKind } })
+  res.json({ data: { salt: saved.journalSalt, keyKind: saved.journalKeyKind } })
 })
 
 const keyKindSchema = z.object({ kind: z.enum(['PASSWORD', 'PASSPHRASE']) })

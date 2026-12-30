@@ -35,9 +35,8 @@ export function calculateStreak(checkInDates: Date[], today: Date = getTodayUTC(
   const yesterday = new Date(today.getTime() - MS_PER_DAY)
 
   const mostRecent = normalized[0]
-  if (mostRecent.getTime() !== today.getTime() && mostRecent.getTime() !== yesterday.getTime()) {
-    return 0
-  }
+  // An entry can be dated "tomorrow" by someone who has since flown west. That is still a live streak.
+  if (mostRecent.getTime() < yesterday.getTime()) return 0
 
   let streak  = 1
   let current = mostRecent

@@ -48,13 +48,13 @@ export async function runInsightPipeline(userId: string, today: Date): Promise<P
     }
   }
 
-  // 3. Fetch last 7 days of check-ins + full history (for ML) + profile
-  const sevenDaysAgo = new Date()
-  sevenDaysAgo.setUTCDate(sevenDaysAgo.getUTCDate() - 7)
+  // 3. Fetch last 7 days of check-ins + full history (for ML) + profile. The week ends on the person's own
+  // today: counting back from the UTC clock lost a day in the Americas every evening.
+  const weekStart = new Date(today.getTime() - 6 * 24 * 60 * 60 * 1000)
 
   const [recentCheckIns, allCheckIns] = await Promise.all([
     prisma.checkIn.findMany({
-      where:   { userId, deletedAt: null, date: { gte: sevenDaysAgo } },
+      where:   { userId, deletedAt: null, date: { gte: weekStart } },
       orderBy: { date: 'desc' },
       take:    7,
     }),

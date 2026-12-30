@@ -1,6 +1,7 @@
 import { Router } from 'express'
 import { z } from 'zod'
 import { requireAuth } from '../middleware/auth'
+import { chipList, nameField } from './fields'
 import { prisma } from '../services/prisma'
 import { generateFirstInsight } from '../services/insight-service'
 import { hasCycleAccess } from '../services/cycle-access'
@@ -8,11 +9,11 @@ import { hasCycleAccess } from '../services/cycle-access'
 const router = Router()
 
 const onboardingSchema = z.object({
-  name:           z.string().min(1).max(100).optional(),
+  name:           nameField.optional(),
   age:            z.number().int().min(13).max(120).optional(),
   activityLevel:  z.enum(['SEDENTARY', 'LIGHTLY_ACTIVE', 'MODERATELY_ACTIVE', 'VERY_ACTIVE']).optional(),
   dietaryPattern: z.enum(['OMNIVORE', 'VEGETARIAN', 'VEGAN', 'PESCATARIAN', 'OTHER']).optional(),
-  symptoms:       z.array(z.string()).optional(),
+  symptoms:       chipList(30).optional(),
   sleepHours:     z.number().min(0).max(24).optional(),
   stressLevel:    z.number().int().min(1).max(5).optional(),
   wellnessGoal:   z.string().max(200).optional(),

@@ -50,6 +50,24 @@ describe('phraseProblem', () => {
   it('rejects unknown topics', () => { expect(phraseProblem('constructor', { title: 'Something here', body: OK })).toBe('unknown topic') })
 })
 
+describe('length and shape', () => {
+  const sentence = (body: string, title: string | null = null) => phraseProblem('PATTERN:sleep_hours:mood', { title, body })
+
+  it.each([
+    ['a title too short',  () => card(OK, 'Short.'),               'title length'],
+    ['a title too long',   () => card(OK, 'x'.repeat(81)),         'title length'],
+    ['a card too short',   () => card('{short_nights} nights, maybe.'), 'body length'],
+    ['a card too long',    () => card(OK + ' ' + 'x'.repeat(420)), 'body length'],
+    ['a sentence with a title', () => sentence('Longer sleep might come before a steadier mood.', 'A title here'), 'unexpected title'],
+    ['a sentence too long', () => sentence('Longer sleep might help. ' + 'x'.repeat(200)), 'body length'],
+  ])('rejects %s', (_name, run, why) => { expect(run()).toBe(why) })
+
+  it('accepts a plain sentence', () => { expect(sentence('Longer sleep might come before a steadier mood.')).toBeNull() })
+  it('"B12" and "those two" are not invented numbers', () => {
+    expect(phraseProblem('B12', { title: 'Foggy and tired lately', body: 'Fog came up on {foggy_days} days and tiredness on {tired_days}. B12 might be worth a thought, as those two often travel together.' })).toBeNull()
+  })
+})
+
 describe('the starter set', () => {
   it('every hand-written line passes the same check as Gemini', () => {
     for (const [topic, phrases] of Object.entries(STARTER)) for (const p of phrases) {

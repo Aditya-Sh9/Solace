@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 
 const db = vi.hoisted(() => ({
   checkIn:     { count: vi.fn(), findMany: vi.fn() },
@@ -78,5 +78,50 @@ describe('runInsightPipeline', () => {
     db.insight.createManyAndReturn.mockRejectedValue(new Error('db'))
     await expect(run()).rejects.toThrow('db')
     expect(db.userProfile.updateMany).toHaveBeenLastCalledWith(expect.objectContaining({ data: { lastInsightRefreshAt: null } }))
+  })
+})
+
+describe('who can refresh', () => {
+  it('needs seven check-ins', async () => {
+    db.checkIn.count.mockResolvedValue(6)
+    expect(await run()).toEqual({ status: 'insufficient_data' })
+    expect(db.checkIn.count).toHaveBeenCalledWith({ where: { userId: 'u', deletedAt: null } })
+  })
+  it('waits six hours between refreshes, and says when', async () => {
+    const last = new Date(Date.now() - 5 * 36e5)
+    db.userProfile.findUnique.mockResolvedValue(profile({ lastInsightRefreshAt: last }))
+    expect(await run()).toEqual({ status: 'cooldown', nextRefreshAt: new Date(last.getTime() + 6 * 36e5) })
+    db.userProfile.findUnique.mockResolvedValue(profile({ lastInsightRefreshAt: new Date(Date.now() - 6 * 36e5 - 1000) }))
+    expect(await run()).toMatchObject({ status: 'ok' })
+  })
+  it('a week with nothing to say does not use up the refresh', async () => {
+    db.checkIn.findMany.mockResolvedValue(tired.map(c => ({ ...c, sleepHours: 8 })))
+    expect(await run()).toEqual({ status: 'no_flags' })
+    expect(db.userProfile.updateMany).not.toHaveBeenCalled()
+  })
+  it('a model that is still learning adds nothing', async () => {
+    predictPatterns.mockResolvedValue({ trained: false, patterns: [{ feature: 'sleep_hours', direction: 'positive', target: 'mood', strength: 1 }] })
+    expect((await run() as { insights: { body: string }[] }).insights[0].body).not.toMatch(/longer sleep/)
+  })
+  it('a card from eight days ago no longer counts as told', async () => {
+    db.insight.findMany.mockResolvedValue([{ title: 't', body: 'b', flags: ['SLEEP_DEBT'], createdAt: new Date(Date.now() - 8 * 864e5) }])
+    expect(await run()).toMatchObject({ insights: [{ flags: ['SLEEP_DEBT'] }] })
+  })
+})
+
+describe('"the past week" is the person\'s own week', () => {
+  beforeEach(() => { vi.useFakeTimers({ toFake: ['Date'] }) })
+  afterEach(() => { vi.useRealTimers() })
+
+  it.each([
+    ['evening in New York, already tomorrow in UTC', '2026-12-23T01:00:00Z', '2026-12-22'],
+    ['early morning in India, still yesterday in UTC', '2026-12-22T20:00:00Z', '2026-12-23'],
+    ['noon in London', '2026-12-22T12:00:00Z', '2026-12-22'],
+  ])('%s: today and the six days before it', async (_name, now, today) => {
+    vi.setSystemTime(new Date(now))
+    await runInsightPipeline('u', new Date(`${today}T00:00:00Z`))
+    const since = db.checkIn.findMany.mock.calls[0][0].where.date.gte as Date
+    const read  = Array.from({ length: 12 }, (_, i) => i).filter(ago => Date.parse(`${today}T00:00:00Z`) - ago * 864e5 >= since.getTime())
+    expect(read).toEqual([0, 1, 2, 3, 4, 5, 6])
   })
 })

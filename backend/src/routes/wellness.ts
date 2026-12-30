@@ -87,8 +87,10 @@ router.put('/cycle', async (req, res) => {
     return
   }
 
-  const { userId } = req.user!
+  const { userId, email } = req.user!
   const { lastPeriodStart, cycleLength, periodLength } = parsed.data
+  // The profile points at the account row, which someone who skipped onboarding may not have yet.
+  await prisma.user.upsert({ where: { id: userId }, update: {}, create: { id: userId, email } })
   await prisma.userProfile.upsert({
     where:  { userId },
     update: { cycleTracking: true, lastPeriodStart: new Date(lastPeriodStart), cycleLength, periodLength },

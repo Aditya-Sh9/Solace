@@ -1,6 +1,7 @@
 import { Router } from 'express'
 import { z } from 'zod'
 import { requireAuth } from '../middleware/auth'
+import { chipList } from './fields'
 import { prisma } from '../services/prisma'
 import { resolveToday, calculateStreak } from '../services/checkin-service'
 import { phaseForUserOn } from '../services/cycle-service'
@@ -14,8 +15,8 @@ const checkInSchema = z.object({
   waterGlasses:    z.number().int().min(0).max(30).nullable().optional(),
   sunlightMinutes: z.number().int().min(0).max(720).nullable().optional(),
   stressLevel:     z.number().int().min(1).max(5).nullable().optional(),
-  symptoms:        z.array(z.string()).max(30).optional().default([]),
-  foodGroups:      z.array(z.string()).max(15).optional().default([]),
+  symptoms:        chipList(30).optional().default([]),
+  foodGroups:      chipList(15).optional().default([]),
   notes:           z.string().max(2000).nullable().optional(),
 })
 
@@ -87,15 +88,22 @@ router.get('/today', requireAuth, async (req, res) => {
   res.json({ data: checkIn })
 })
 
+// Whole numbers only: Prisma reads a negative `take` as "the oldest ones" and throws on a fraction.
+const historyQuerySchema = z.object({ days: z.coerce.number().int().min(1).max(365).default(30) })
+
 // GET /api/checkin/history?days=30 — recent check-ins for graphing
 router.get('/history', requireAuth, async (req, res) => {
+  const parsed = historyQuerySchema.safeParse(req.query)
+  if (!parsed.success) {
+    res.status(400).json({ data: null, error: 'Something looks off with that request — try again in a moment?' })
+    return
+  }
   const { userId } = req.user!
-  const days = Math.min(Number(req.query.days) || 30, 365)
 
   const checkIns = await prisma.checkIn.findMany({
     where:   { userId, deletedAt: null },
     orderBy: { date: 'desc' },
-    take:    days,
+    take:    parsed.data.days,
   })
 
   res.json({ data: checkIns })

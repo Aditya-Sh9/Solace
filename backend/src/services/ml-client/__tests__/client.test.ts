@@ -92,4 +92,18 @@ describe('ml-client / predictPatterns', () => {
     )
     await expect(predictPatterns([])).rejects.toBeInstanceOf(MlUnavailable)
   })
+
+  it('throws MlUnavailable when the service cannot be reached', async () => {
+    vi.stubGlobal('fetch', () => Promise.reject(new TypeError('fetch failed')))
+    await expect(predictPatterns([])).rejects.toBeInstanceOf(MlUnavailable)
+  })
+
+  it('sends the check-ins and the key to our own service only', async () => {
+    const fetchMock = vi.fn().mockResolvedValue({ ok: true, json: async () => ({ trained: false, n_samples: 0, prediction: null, patterns: [], quality: null }) })
+    vi.stubGlobal('fetch', fetchMock)
+    await predictPatterns([])
+    const [url, options] = fetchMock.mock.calls[0]
+    expect(url).toBe('http://localhost:8000/predict')
+    expect(options).toMatchObject({ method: 'POST', headers: { 'X-API-Key': 'test-key' }, body: '{"checkins":[]}' })
+  })
 })

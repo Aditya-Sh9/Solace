@@ -1,13 +1,14 @@
 import { Router } from 'express'
 import { z } from 'zod'
 import { requireAuth } from '../middleware/auth'
+import { nameField } from './fields'
 import { prisma } from '../services/prisma'
 import { hasCycleAccess } from '../services/cycle-access'
 
 const router = Router()
 
 const patchSchema = z.object({
-  name:           z.string().min(1).max(100).optional(),
+  name:           nameField.optional(),
   age:            z.number().int().min(13).max(120).optional(),
   activityLevel:  z.enum(['SEDENTARY', 'LIGHTLY_ACTIVE', 'MODERATELY_ACTIVE', 'VERY_ACTIVE']).optional(),
   dietaryPattern: z.enum(['OMNIVORE', 'VEGETARIAN', 'VEGAN', 'PESCATARIAN', 'OTHER']).optional(),
@@ -56,20 +57,28 @@ router.patch('/', requireAuth, async (req, res) => {
 
   const { name, ...profileFields } = parsed.data
   if (profileFields.gender && !hasCycleAccess(profileFields.gender)) profileFields.cycleTracking = false
-  const userId = req.user!.userId
+  const { userId, email } = req.user!
+  const hasProfileChange = Object.keys(profileFields).length > 0
+  if (!name && !hasProfileChange) {
+    res.json({ data: { user: null, profile: null } })
+    return
+  }
 
-  const [user, profile] = await Promise.all([
-    name ? prisma.user.update({ where: { id: userId }, data: { name } }) : null,
-    Object.keys(profileFields).length
-      ? prisma.userProfile.upsert({
-          where:  { userId },
-          update: profileFields,
-          create: { userId, ...profileFields },
-        })
-      : null,
-  ])
+  // The account row comes first: someone signed in may not have one yet, and the profile points at it.
+  const user = await prisma.user.upsert({
+    where:  { id: userId },
+    update: { ...(name && { name }) },
+    create: { id: userId, email, name },
+  })
+  const profile = hasProfileChange
+    ? await prisma.userProfile.upsert({
+        where:  { userId },
+        update: profileFields,
+        create: { userId, ...profileFields },
+      })
+    : null
 
-  res.json({ data: { user, profile } })
+  res.json({ data: { user: name ? user : null, profile } })
 })
 
 export default router

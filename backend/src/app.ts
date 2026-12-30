@@ -1,7 +1,8 @@
-import express, { type NextFunction, type Request, type Response } from 'express'
+import express from 'express'
 import cors from 'cors'
 import { env } from './config/env'
 import { requireAuth } from './middleware/auth'
+import { errorHandler } from './middleware/error-handler'
 import { securityHeaders } from './middleware/security-headers'
 import { addressLimiter, userLimiter, writeLimiter } from './middleware/rate-limits'
 import onboardingRouter from './routes/onboarding'
@@ -44,17 +45,7 @@ app.use('/api/journal',    writeLimiter(60),  journalRouter)
 // The gentle log saves as chips are tapped (debounced client-side).
 app.use('/api/wellness',   writeLimiter(120), wellnessRouter)
 
-// Central error handler — catches all unhandled async errors thrown by routes
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
-app.use((err: unknown, req: Request, res: Response, _next: NextFunction) => {
-  const timestamp = new Date().toISOString()
-  const route     = `${req.method} ${req.path}`
-  const message   = err instanceof Error ? err.message : String(err)
-  console.error(`[${timestamp}] ERROR ${route}: ${message}`)
-  if (err instanceof Error && err.stack) {
-    console.error(err.stack)
-  }
-  res.status(500).json({ data: null, error: 'Something went wrong. Please try again.' })
-})
+// Catches everything thrown by a route, async included
+app.use(errorHandler)
 
 export default app
